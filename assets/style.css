@@ -28846,10 +28846,14 @@ html.hdr-mini .tv-launch-icon {
 }
 .tv-overlay .tv-page-ops .tv-truck-hero-fill {
   height: 100% !important;
+  /* Full-width fill slid left by the missing share: transform-only (no layout
+     per frame), the rounded right end stays intact, the bar clips the rest. */
+  width: 100% !important;
+  transform: translateX(calc(var(--fill, 100%) - 100%));
   border-radius: 999px !important;
   background: linear-gradient(90deg, rgba(148,163,184,0.7), rgba(203,213,225,0.9)) !important;
   box-shadow: 0 0 14px rgba(148,163,184,0.4) !important;
-  transition: width 0.5s cubic-bezier(0.22,1,0.36,1) !important;
+  transition: transform 0.5s cubic-bezier(0.22,1,0.36,1) !important;
 }
 /* Szinkod a keszultseg szerint (zold = mind kiadhato, sarga = fel felett, piros = keves). */
 .tv-overlay .tv-page-ops .tv-truck-hero.tv-pct-green .tv-truck-hero-big { color: #eafff3 !important; }
@@ -28950,8 +28954,8 @@ html.hdr-mini .tv-launch-icon {
 
 /* TV hard round final polish (2026-07-03): full-shift chart, centered KG gauge, one-shot hero fill. */
 @keyframes tvHeroFillGrow {
-  from { width: 0; }
-  to { width: var(--fill, 100%); }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(calc(var(--fill, 100%) - 100%)); }
 }
 
 @keyframes tvRcFutureIn {

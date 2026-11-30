@@ -28,7 +28,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from storage_manager import _shared_base_dir
+from storage_manager import SharedStateReadError, _shared_base_dir, read_shared_json  # noqa: F401
 
 log = logging.getLogger(__name__)
 
@@ -61,18 +61,13 @@ def get_notes_mtime() -> float:
         return 0.0
 
 
-def _read_unlocked() -> dict:
-    p = _path()
-    if p.exists():
-        try:
-            with open(p, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                return {k: v for k, v in data.items() if isinstance(v, list)}
-            log.warning("item_notes shared file is not a dict, ignoring: %s", p)
-        except Exception as exc:
-            log.error("item_notes shared read error: %s", exc)
-    return {}
+def _read_unlocked(strict: bool = False) -> dict | None:
+    """Missing file -> {}. Unreadable: strict raises SharedStateReadError,
+    otherwise None (caller keeps its last good copy)."""
+    data = read_shared_json(_path(), "item_notes", strict=strict)
+    if data is None:
+        return None
+    return {k: v for k, v in data.items() if isinstance(v, list)}
 
 
 def _atomic_write(data: dict):
@@ -138,10 +133,12 @@ def _release_lock():
 def _locked_data():
     _acquire_lock()
     try:
-        data = _read_unlocked()
+        # strict: an unreadable file must abort the write, never be replaced by {}.
+        data = _read_unlocked(strict=True)
         yield data
         _atomic_write(data)
         _cache["mtime"] = None  # invalidate read cache after write
+        _cache["data"] = data  # last good copy if the next read fails
     finally:
         _release_lock()
 
@@ -152,6 +149,10 @@ def get_all_notes() -> dict:
     if _cache["mtime"] == mtime:
         return _cache["data"]
     data = _read_unlocked()
+    if data is None:
+        # Transient read error: keep the last good copy and retry next call
+        # (mtime is not cached, so an empty result never sticks).
+        return _cache["data"]
     _cache["mtime"] = mtime
     _cache["data"] = data
     return data

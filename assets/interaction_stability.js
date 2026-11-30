@@ -126,6 +126,13 @@
                 return !!entry;
             });
         }
+        if (!entry && payload && /note-action\.data/.test(payload.output || '')) {
+            // A refused shared write (OneDrive lock / unreadable file) must not look like success.
+            return originalFetch.apply(this, arguments).then(function (response) {
+                if (!response.ok && response.status !== 204) reportError('A megjegyzés módosítása nem sikerült. Próbáld újra.', null);
+                return response;
+            });
+        }
         if (!entry) return originalFetch.apply(this, arguments);
         entry.sent = true;
         if (entry.refresh) {

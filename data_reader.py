@@ -442,6 +442,35 @@ def _serial_to_dt(v) -> Optional[datetime]:
         return None
 
 
+# Plausible operational date window for Excel serials. A 0 / blank-formula cell
+# becomes 1899-12-30 and a typo year can land decades away; neither is a real
+# event, so it is treated as missing (never replaced by an invented date).
+_MIN_VALID_DATE = datetime(2000, 1, 1)
+_MAX_VALID_FUTURE_DAYS = 400
+
+
+def _valid_serial_bounds(now: Optional[datetime] = None) -> tuple[float, float]:
+    now = now or datetime.now()
+    epoch = datetime(1899, 12, 30)
+    lo = (_MIN_VALID_DATE - epoch).total_seconds() / 86400
+    hi = (now + timedelta(days=_MAX_VALID_FUTURE_DAYS) - epoch).total_seconds() / 86400
+    return lo, hi
+
+
+def _serial_to_dt_valid(v, now: Optional[datetime] = None) -> Optional[datetime]:
+    """_serial_to_dt limited to the plausible window (1899/1900 placeholders -> None)."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    if f != f:
+        return None
+    lo, hi = _valid_serial_bounds(now)
+    if f < lo or f > hi:
+        return None
+    return _serial_to_dt(f)
+
+
 def _empty(v) -> bool:
     if v is None:
         return True
@@ -464,6 +493,47 @@ def _to_float(v, default: float = 0.0) -> float:
         return float(v)
     except (TypeError, ValueError):
         return default
+
+
+_NUMBER_SPACES = str.maketrans("", "", " " + chr(0xA0) + chr(0x202F) + chr(0x2009) + chr(9))
+
+
+def _to_number(v) -> Optional[float]:
+    """Parse a number that may be stored as text: '125,5', '1 200', '1.234,5',
+    Chr(160) thousand separators. Returns None when it is not a number."""
+    if _empty(v) or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        f = float(v)
+        return None if f != f else f
+    text = str(v).strip().translate(_NUMBER_SPACES)
+    if not text:
+        return None
+    if "," in text and "." in text:
+        # The later separator is the decimal one: '1.234,5' / '1,234.5'.
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
+        text = text.replace(",", ".") if text.count(",") == 1 else text.replace(",", "")
+    elif text.count(".") > 1:
+        text = text.replace(".", "")
+    try:
+        f = float(text)
+    except ValueError:
+        return None
+    return None if f != f else f
+
+
+def _to_number_series(series: pd.Series) -> pd.Series:
+    """pd.to_numeric that also understands text numbers (see _to_number)."""
+    nums = pd.to_numeric(series, errors="coerce")
+    needs_text_parse = nums.isna() & series.notna()
+    if needs_text_parse.any():
+        nums = nums.astype("float64")
+        nums.loc[needs_text_parse] = series[needs_text_parse].map(_to_number).astype("float64")
+    return nums
 
 
 def _source_age_minutes(path: str) -> float | None:
@@ -524,6 +594,32 @@ def _base_awb(awb: str) -> str:
     return str(awb or "").strip()
 
 
+# Rest-end patterns on accent-stripped, lower-cased column M text.
+# "14.30-ig", "14:30-ig", "16-ig", "16 ig", "9h-ig", "16 óráig" (accent-stripped: "16 oraig")
+_REST_UNTIL_RE = re.compile(
+    r"(?<![\d.:])(?P<hour>\d{1,2})(?:[:.](?P<minute>\d{2}))?\s*(?:h|ora)?\s*-?\s*ig(?![a-z])"
+)
+# "16:00" (a colon is always a clock time)
+_REST_CLOCK_RE = re.compile(r"(?<![\d.:])(?P<hour>\d{1,2}):(?P<minute>\d{2})(?![\d:])")
+# "12.01", "12.01.", "12.01-en" (month.day)
+_REST_DATE_RE = re.compile(r"(?<![\d.:])(?P<month>\d{1,2})\.(?P<day>\d{1,2})\.?(?![\d:])")
+# A lone whole number that is not part of a date or a clock time: "pihen 16"
+_REST_BARE_HOUR_RE = re.compile(r"(?<![\d.:])(?P<hour>\d{1,2})(?![\d.:])")
+# "8 óra", "8h", "1,5 ora", "45 perc"
+_REST_HOURS_RE = re.compile(r"(?<![\d.:])(?P<n>\d{1,2}(?:[.,]\d)?)\s*(?:orat?|h)(?![a-z])")
+_REST_MINUTES_RE = re.compile(r"(?<![\d.:])(?P<n>\d{1,3})\s*perc")
+
+
+def _rest_duration(text: str) -> Optional[timedelta]:
+    m = _REST_HOURS_RE.search(text)
+    if m:
+        return timedelta(hours=float(m.group("n").replace(",", ".")))
+    m = _REST_MINUTES_RE.search(text)
+    if m:
+        return timedelta(minutes=int(m.group("n")))
+    return None
+
+
 def _parse_rest_text(rest_raw, driver_checkin: Optional[datetime]) -> tuple[bool, Optional[datetime]]:
     """Recognize real rest notes from free-text column M values.
 
@@ -546,19 +642,33 @@ def _parse_rest_text(rest_raw, driver_checkin: Optional[datetime]) -> tuple[bool
 
     now = datetime.now()
 
-    month_day = re.search(r"(?P<month>\d{1,2})\.(?P<day>\d{1,2})(?:\.)?(?:-an|-en)?", text)
-    time_match = re.search(r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*-?\s*ig", text)
+    # Order matters: Hungarian notes write times as "14.30" too, so a dotted
+    # number followed by "-ig" is a time, never a month.day date.
+    time_match = (
+        _REST_UNTIL_RE.search(text)
+        or _REST_CLOCK_RE.search(text)
+    )
     if not time_match:
-        time_match = re.search(r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?", text)
+        duration = _rest_duration(text)
+        if duration is not None:
+            # "pihenő 8 óra": the end is check-in + duration. Without a
+            # check-in time there is no anchor, so no end time is invented.
+            if _is_dt(driver_checkin):
+                return True, driver_checkin + duration
+            return True, None
+        time_match = _REST_BARE_HOUR_RE.search(text)
 
     if not time_match:
         return True, None
 
     hour = int(time_match.group("hour"))
-    minute = int(time_match.group("minute") or 0)
+    minute = int(time_match.groupdict().get("minute") or 0)
     if hour > 23 or minute > 59:
         return True, None
 
+    # Look for a date only outside the matched time span.
+    date_text = text[:time_match.start()] + " " * (time_match.end() - time_match.start()) + text[time_match.end():]
+    month_day = _REST_DATE_RE.search(date_text)
     if month_day:
         month = int(month_day.group("month"))
         day = int(month_day.group("day"))
@@ -804,7 +914,7 @@ def _fast_uld_data_from_records(records, meta: dict | None = None) -> tuple[list
         if not uld_numbers or _empty(row.get("ad_raw")):
             continue
         returned_ulds.update(uld_numbers)
-        returned_at = _serial_to_dt(row.get("ad_raw"))
+        returned_at = _serial_to_dt_valid(row.get("ad_raw"))
         if returned_at is not None:
             for uld_num in uld_numbers:
                 previous = latest_return.get(uld_num)
@@ -815,7 +925,7 @@ def _fast_uld_data_from_records(records, meta: dict | None = None) -> tuple[list
         uld_numbers = _parse_uld_numbers(row.get("uld_raw"))
         if not uld_numbers or not _empty(row.get("ad_raw")):
             continue
-        am_dt = _serial_to_dt(row.get("am_raw"))
+        am_dt = _serial_to_dt_valid(row.get("am_raw"))
         if am_dt is None:
             continue
         awb = str(row.get("awb") or "").strip()
@@ -1172,9 +1282,10 @@ def _time_band_day_offsets(now_dt: datetime, epoch: datetime, *serial_groups) ->
     """Return every available past/today date offset represented by source serials."""
     today = now_dt.replace(hour=0, minute=0, second=0, microsecond=0).date()
     offsets = {0}
+    lo, hi = _valid_serial_bounds(now_dt)
     for serials in serial_groups:
         nums = pd.to_numeric(serials, errors="coerce") if serials is not None else pd.Series(dtype="float64")
-        for value in nums.dropna().tolist():
+        for value in nums[(nums >= lo) & (nums <= hi)].tolist():
             try:
                 event_day = (epoch + timedelta(days=float(value))).date()
             except Exception:
@@ -1730,8 +1841,9 @@ def _compute_trend(raw: pd.DataFrame) -> dict:
     """
     try:
         noa  = raw["noa_raw"].tolist()
-        wts  = pd.to_numeric(raw["weight"], errors="coerce").fillna(0.0).tolist()
-        lmps = raw["lmp"].astype(str).tolist()
+        wts  = _to_number_series(raw["weight"]).fillna(0.0).tolist()
+        # pyxlsb gives None for an empty cell; astype(str) would make it a "None" series.
+        lmps = ["" if _empty(v) else str(v).strip() for v in raw["lmp"].tolist()]
         awbs = raw["awb"].astype(str).tolist()
 
         # (mode, dim) -> period key -> series -> kg
@@ -1744,7 +1856,7 @@ def _compute_trend(raw: pd.DataFrame) -> dict:
         for d_raw, weight, lmp, awb in zip(noa, wts, lmps, awbs):
             if not weight or weight <= 0:
                 continue
-            d = _serial_to_dt(d_raw)
+            d = _serial_to_dt_valid(d_raw)
             if d is None:
                 continue
             day_key = d.strftime("%Y-%m-%d")
@@ -2410,7 +2522,7 @@ def _ecomm_at_outbound_shift_kpi(dep_f, w, boxes, parcels, s_start, s_end, now_d
 def _compute_kpi(raw: pd.DataFrame) -> dict:
     """Compute header KPI values from the full (pre-active-filter) E_COMM rows."""
     try:
-        w      = pd.to_numeric(raw["weight"], errors="coerce").fillna(0.0)
+        w      = _to_number_series(raw["weight"]).fillna(0.0)
         boxes  = _numeric_series(raw, "boxes")
         parcels = _numeric_series(raw, "parcel_count")
         status = raw["status_n"].astype(str).str.strip()
@@ -2809,7 +2921,7 @@ def _read_ecomm(
         cutoff = now - timedelta(hours=24)
 
         def _build_row(r, is_partial: bool) -> Optional[dict]:
-            am_dt = _serial_to_dt(to_float(r["am_raw"]))
+            am_dt = _serial_to_dt_valid(to_float(r["am_raw"]))
             if am_dt is None:
                 return None
             if not is_partial and am_dt < cutoff:
@@ -2819,14 +2931,12 @@ def _read_ecomm(
             if not _empty(ar_raw):
                 ar_f = to_float(ar_raw)
                 if ar_f is not None:
-                    ar_dt = _serial_to_dt(ar_f)
+                    ar_dt = _serial_to_dt_valid(ar_f)
             if is_partial:
                 boxes = int(_to_float(r.get("partial_boxes_raw"), 0.0))
-                pw = r.get("partial_weight_raw")
-                weight = float(pw) if not _empty(pw) and not isinstance(pw, str) else 0.0
+                weight = _to_number(r.get("partial_weight_raw")) or 0.0
             else:
-                weight_raw = r["weight"]
-                weight = float(weight_raw) if not _empty(weight_raw) and not isinstance(weight_raw, str) else 0.0
+                weight = _to_number(r["weight"]) or 0.0
                 boxes = int(_to_float(r.get("boxes"), 0.0))
             uld_number = str(r["uld_raw"]).strip() if not _empty(r["uld_raw"]) else ""
             cargo_type = "ULD" if uld_number else "PLT"
@@ -3045,6 +3155,28 @@ def _read_pallets() -> pd.DataFrame:
     return result
 
 
+def _pallet_prefix_index(pallet_by_awb: dict) -> dict:
+    """Prefix fallback for BUD "<awb>-<suffix>" rows.
+
+    Keys are every part of a BUD AWB that ends before a "-" (the same match as
+    ``p_awb.startswith(awb + "-")``), so one dict lookup replaces a scan of all
+    pallets per E_COMM row. Like the exact match, a row with driver_checkin is
+    preferred over one without.
+    """
+    index: dict = {}
+    for p_awb, p_rec in pallet_by_awb.items():
+        p_text = str(p_awb or "")
+        for pos, ch in enumerate(p_text):
+            if ch != "-" or pos == 0:
+                continue
+            key = p_text[:pos]
+            existing = index.get(key)
+            if existing is None or (p_rec.get("driver_checkin") is not None
+                                    and existing.get("driver_checkin") is None):
+                index[key] = p_rec
+    return index
+
+
 def load_data(
     pallets: pd.DataFrame | None = None,
     progress_callback: Optional[Callable[[int, str, str], None]] = None,
@@ -3147,15 +3279,14 @@ def load_data(
                 if existing is not None:
                     log.debug("AWB %s: kept row with driver_checkin over row without", awb)
 
+    pallet_by_prefix = _pallet_prefix_index(pallet_by_awb)
+
     merged = []
     for rec in ecomm.to_dict("records"):
         awb = rec["awb"]
         p = pallet_by_awb.get(awb)
         if p is None:
-            for p_awb, p_rec in pallet_by_awb.items():
-                if p_awb.startswith(awb + "-"):
-                    p = p_rec
-                    break
+            p = pallet_by_prefix.get(awb)
 
         in_bud = p is not None
         log.debug("AWB %-20s → in_bud=%-5s  driver_checkin=%s",
@@ -3219,19 +3350,8 @@ def load_data(
 
     df = pd.DataFrame(merged)
 
-    # Compute shift window for "Betárolt tételek" view
-    if now.hour >= 20:
-        s_start = now.replace(hour=20, minute=0, second=0, microsecond=0)
-    elif now.hour < 8:
-        s_start = (now - timedelta(days=1)).replace(hour=20, minute=0, second=0, microsecond=0)
-    else:
-        s_start = now.replace(hour=8, minute=0, second=0, microsecond=0)
-    if now.hour >= 20:
-        s_end = (now + timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
-    elif now.hour < 8:
-        s_end = now.replace(hour=8, minute=0, second=0, microsecond=0)
-    else:
-        s_end = now.replace(hour=20, minute=0, second=0, microsecond=0)
+    # Shift window for "Betárolt tételek" view (same helper as the app's snapshot filter)
+    s_start, s_end, _ = _current_shift_window(now)
 
     df["am_in_shift"] = df["am_time"].apply(
         lambda t: _is_dt(t) and s_start <= t < s_end

@@ -426,6 +426,25 @@ def update_stored_flags(stored_awbs: set[str] | None = None):
     dev-menu override change goes through the same instant path.
     """
     stored = stored_awbs if stored_awbs is not None else storage_manager.get_stored_awbs()
+    # Snapshot under the lock, compute outside it (override read + priority
+    # engine), publish only if no other writer replaced the df meanwhile.
+    # get_state() must never wait behind this work.
+    for _attempt in range(3):
+        with _lock:
+            base = _state["df"]
+        new_df = None
+        if base is not None and not base.empty:
+            new_df = overrides_manager.apply_overrides_to_df(base)
+            new_df = _apply_stored_state(new_df, stored)
+            new_df = apply_priorities(new_df)
+        with _lock:
+            if _state["df"] is base:
+                if new_df is not None:
+                    _state["df"] = new_df
+                _state["data_version"] += 1
+                return
+        # A refresh published a new df: redo it on that one with fresh state.
+        stored = storage_manager.get_stored_awbs()
     with _lock:
         df = _state["df"]
         if df is not None and not df.empty:
@@ -797,8 +816,16 @@ def _apply_read_result(result, first: bool, read_started_at: datetime | None = N
     if issued_awbs:
         stored_now = storage_manager.get_stored_awbs()
         for awb in stored_now & issued_awbs:
-            storage_manager.mark_unstored(awb)
-            log.info("Auto-unstored: %s (Kiadva in BUD-Pallets)", awb)
+            try:
+                storage_manager.mark_unstored(awb)
+                log.info("Auto-unstored: %s (Kiadva in BUD-Pallets)", awb)
+            except (storage_manager.SharedStateReadError, TimeoutError, OSError) as exc:
+                # Retried on the next refresh; never block the publication.
+                log.warning("Auto-unstore skipped for %s: %s", awb, exc)
+                break
+    # A Betárolva click during the (slow) steps below writes the shared file
+    # and updates the published df; this older snapshot must not undo it.
+    stored_mtime = storage_manager.get_storage_mtime()
     if not df.empty:
         stored = storage_manager.get_stored_awbs()
         df = overrides_manager.apply_overrides_to_df(df)
@@ -859,6 +886,10 @@ def _apply_read_result(result, first: bool, read_started_at: datetime | None = N
         _state["load_detail"] = f"{len(df)} aktív tétel"
         _state["load_started_at"] = None
         row_count = len(_state["df"])
+    if not df.empty and storage_manager.get_storage_mtime() != stored_mtime:
+        # The stored file changed while this read was being prepared: re-apply
+        # the current shared state onto the just-published df.
+        update_stored_flags()
     if (not errors.get("error")) and (not cache_df.empty or outbound_cards or effective_uld_data):
         _save_dashboard_cache(cache_df, errors, kpi, outbound_cards, outbound_errors, issued_awbs, effective_uld_data,
                               loaded_at, signature, effective_uld_signature, effective_uld_meta)

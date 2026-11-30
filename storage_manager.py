@@ -91,18 +91,50 @@ def get_storage_mtime() -> float:
         return 0.0
 
 
-def _read_unlocked() -> dict:
-    p = _path()
-    if p.exists():
-        try:
-            with open(p, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                return data
-            log.warning("stored_awbs shared file is not a dict, ignoring: %s", p)
-        except Exception as exc:
-            log.error("stored_awbs shared read error: %s", exc)
-    return {}
+class SharedStateReadError(RuntimeError):
+    """A shared JSON file exists but cannot be read right now.
+
+    OneDrive sync, a lock held by another process or a half-written file all
+    end up here. Writers must not treat this as an empty state: writing back
+    would wipe every other user's entries.
+    """
+
+
+# Last successfully read content; a transient read error falls back to it on
+# the read-only path instead of showing an empty "nothing stored" state.
+_last_good: dict = {"data": {}}
+
+
+def read_shared_json(path: Path, label: str, *, strict: bool):
+    """Read a shared JSON dict. Missing file -> {}; unreadable -> error.
+
+    strict=True raises SharedStateReadError (write paths), strict=False
+    returns None so the caller can keep its last good copy (read paths).
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except Exception as exc:
+        log.error("%s shared read error: %s", label, exc)
+        if strict:
+            raise SharedStateReadError(f"{label}: {exc}") from exc
+        return None
+    if not isinstance(data, dict):
+        log.error("%s shared file is not a dict: %s", label, path)
+        if strict:
+            raise SharedStateReadError(f"{label}: not a JSON object")
+        return None
+    return data
+
+
+def _read_unlocked(strict: bool = False) -> dict:
+    data = read_shared_json(_path(), "stored_awbs", strict=strict)
+    if data is None:
+        return dict(_last_good["data"])
+    _last_good["data"] = data
+    return data
 
 
 def load_stored() -> dict:
@@ -182,7 +214,8 @@ def _release_lock():
 def _locked_data():
     _acquire_lock()
     try:
-        data = _read_unlocked()
+        # strict: an unreadable file must abort the write, never be replaced by {}.
+        data = _read_unlocked(strict=True)
         yield data
         _atomic_write(data)
     finally:
@@ -296,6 +329,31 @@ def toggle_stored(awb: str, row: dict) -> tuple[bool, set]:
             is_now_stored = True
             log.info("Betarolva: %s", awb)
         return is_now_stored, set(data.keys())
+
+
+def set_stored(awb: str, want_stored: bool, row: dict | None = None) -> tuple[bool, bool, set]:
+    """Idempotently set one AWB's stored state to what the user saw and asked.
+
+    A click from a stale view (another user already changed it) or a repeated
+    click is a no-op instead of flipping the state back.
+    Returns (changed, is_now_stored, all_stored_awbs_after_call).
+    """
+    changed = False
+    with _locked_data() as data:
+        if want_stored and awb not in data:
+            data[awb] = {
+                "stored_at": datetime.now().isoformat(),
+                "stored_by": os.environ.get("USERNAME", "unknown"),
+                "stored_on": socket.gethostname(),
+                "snapshot": _to_snapshot(row or {}),
+            }
+            changed = True
+            log.info("Betarolva: %s", awb)
+        elif not want_stored and awb in data:
+            del data[awb]
+            changed = True
+            log.info("Visszarakva: %s", awb)
+        return changed, awb in data, set(data.keys())
 
 
 def get_snapshot_rows(exclude_awbs: set) -> list[dict]:

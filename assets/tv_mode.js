@@ -568,7 +568,7 @@
           <span class="tv-truck-hero-big">${ready}<i>/${total}</i></span>
           <span class="tv-truck-hero-status">${status}</span>
         </div>
-        <div class="tv-truck-hero-bar"><div class="tv-truck-hero-fill" style="--fill:${pct}%; width:${pct}%"></div></div>
+        <div class="tv-truck-hero-bar"><div class="tv-truck-hero-fill" style="--fill:${pct}%"></div></div>
       </div>
       <div class="tv-truck-meta">
         ${loadTags}

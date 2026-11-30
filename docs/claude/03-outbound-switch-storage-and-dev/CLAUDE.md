@@ -91,7 +91,8 @@ Lock:
 Működés:
 
 1. User rákattint: `Betárolva`.
-2. `storage_manager.toggle_stored()` írja/törli a közös JSON-t.
+2. `storage_manager.set_stored(awb, want)` írja/törli a közös JSON-t. Idempotens: a gomb id-jében lévő `want` (`store`/`unstore`) a kért állapot, így elavult nézetből vagy ismételt kattintásra nem fordul vissza.
+   Olvashatatlan közös JSON (OneDrive-zár, félig írt fájl) esetén `SharedStateReadError`: az írás elmarad, a felület hibát jelez, a fájl nem íródik felül üres állapottal.
 3. `data_cache.update_stored_flags()` újraolvasás nélkül frissíti a DataFrame-et.
 4. A kártya eltűnik aktív nézetből.
 5. A kapcsolódó GLABS progress és dropdown azonnal frissül.

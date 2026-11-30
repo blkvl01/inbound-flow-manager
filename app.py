@@ -68,6 +68,7 @@ from config import ECOMM_FILE, PORT, REFRESH_INTERVAL_MS
 from data_reader import (
     ECOMM_STALE_AFTER_MINUTES,
     _base_awb,
+    _current_shift_window,
     _has_valid_uld_prefix,
     _normalize_uld_code,
     _normalize_uld_gha,
@@ -91,6 +92,10 @@ if _IS_FROZEN:
     os.environ["FLOW_ECOMM_SOURCE"] = "excel"
 
 log = logging.getLogger(__name__)
+
+# Shared JSON write failures: unreadable file (OneDrive sync/lock), lock
+# timeout, I/O error. The write is refused so no other user's data is lost.
+_SHARED_WRITE_ERRORS = (storage_manager.SharedStateReadError, TimeoutError, OSError)
 
 # ---------------------------------------------------------------------------
 # Assets path + vendor check
@@ -4153,6 +4158,17 @@ def _header_saturation_style_and_title(kpi: dict) -> tuple[dict, str, str]:
     )
 
 
+def _shift_snapshot_rows(live_awbs: set, now: datetime | None = None) -> list[dict]:
+    """Stored snapshot rows (no longer in the live sheet) picked up in the
+    current 08-20 / 20-08 shift. A calendar-day filter split the night shift
+    at midnight and dropped its items from the Betárolt view."""
+    s_start, s_end, _ = _current_shift_window(now or datetime.now())
+    return [
+        r for r in storage_manager.get_snapshot_rows(live_awbs)
+        if isinstance(r.get("am_time"), datetime) and s_start <= r["am_time"] < s_end
+    ]
+
+
 def _inbound_stat_counts(state: dict) -> dict:
     df = _apply_live_arrival_state((state or {}).get("df"))
     empty = {
@@ -4169,14 +4185,10 @@ def _inbound_stat_counts(state: dict) -> dict:
     is_stored_col = df["is_stored"] if "is_stored" in df.columns else None
     active = df[~is_stored_col] if is_stored_col is not None else df
     stored_df = df[is_stored_col] if is_stored_col is not None else df.iloc[0:0]
-    today = datetime.now().date()
     live_awbs = set(df["awb"].tolist()) if "awb" in df.columns else set()
     snapshot_today = 0
     if not (state or {}).get("priority_test_mode"):
-        snapshot_today = len([
-            r for r in storage_manager.get_snapshot_rows(live_awbs)
-            if isinstance(r.get("am_time"), datetime) and r["am_time"].date() == today
-        ])
+        snapshot_today = len(_shift_snapshot_rows(live_awbs))
 
     token_counts = {"all": 0, "at_hu": 0, "driver": 0, "scheduled": 0, "shippable": 0}
     for row in active.to_dict("records"):
@@ -4677,14 +4689,15 @@ def _make_card(
     elif is_stored_flag:
         store_el = html.Button(
             [_fi("tick", "fi-gap"), "Betárolva"],
-            id={"type": "store-btn", "index": awb},
+            # "want" = the state this click asks for (idempotent, see set_stored).
+            id={"type": "store-btn", "index": awb, "want": "unstore"},
             className="badge-stored badge-stored-active",
             n_clicks=0,
         )
     else:
         store_el = html.Button(
             "Betárolva",
-            id={"type": "store-btn", "index": awb},
+            id={"type": "store-btn", "index": awb, "want": "store"},
             className="badge-stored badge-stored-empty",
             n_clicks=0,
         )
@@ -9090,7 +9103,6 @@ def _update_dashboard_outputs(_poll, flow_mode, _kézi, _store, _note, priority_
         return panel, html.Span(), ts, data_version
 
     live_awbs = set(df["awb"].tolist())
-    today = datetime.now().date()
 
     active_df = df[~df["is_stored"]].copy() if "is_stored" in df.columns else df.copy()
     stored_df = df[df["is_stored"]].copy() if "is_stored" in df.columns else df.iloc[0:0].copy()
@@ -9099,10 +9111,7 @@ def _update_dashboard_outputs(_poll, flow_mode, _kézi, _store, _note, priority_
         stored_df = stored_df.sort_values("_am_sort", ascending=True).drop(columns=["_am_sort"])
 
     # Snapshot items are stored but no longer present in the live sheet; background refresh handles cleanup.
-    snapshots = [] if test_active else [
-        r for r in storage_manager.get_snapshot_rows(live_awbs)
-        if isinstance(r.get("am_time"), datetime) and r["am_time"].date() == today
-    ]
+    snapshots = [] if test_active else _shift_snapshot_rows(live_awbs)
     snapshots.sort(key=lambda r: r.get("am_time") if isinstance(r.get("am_time"), datetime) else datetime.max)
 
     all_rows = (
@@ -9577,7 +9586,7 @@ def update_user_activity(ts):
 
 @app.callback(
     Output("store-action", "data"),
-    Input({"type": "store-btn", "index": ALL}, "n_clicks"),
+    Input({"type": "store-btn", "index": ALL, "want": ALL}, "n_clicks"),
     prevent_initial_call=True,
 )
 def handle_store_click(n_clicks_list):
@@ -9593,16 +9602,24 @@ def handle_store_click(n_clicks_list):
     df = _apply_live_arrival_state(state.get("df"))
 
     awb = triggered.get("index", "")
-    if not awb:
+    want = triggered.get("want")
+    if not awb or want not in ("store", "unstore"):
         return no_update
     row = {}
     if df is not None and not df.empty and "awb" in df.columns:
         rows = df[df["awb"] == awb]
         if not rows.empty:
             row = rows.iloc[0].to_dict()
-    is_now_stored, stored_awbs = storage_manager.toggle_stored(awb, row)
+    try:
+        changed, is_now_stored, stored_awbs = storage_manager.set_stored(awb, want == "store", row)
+    except _SHARED_WRITE_ERRORS as exc:
+        # Raised on purpose: the failed request makes interaction_stability.js
+        # show its error toast instead of the button silently doing nothing.
+        log.warning("Betárolva write refused for %s: %s", awb, exc)
+        raise
     data_cache.update_stored_flags(stored_awbs)
-    activity_log.log_event("store_toggle", {"awb": awb, "stored": is_now_stored})
+    if changed:
+        activity_log.log_event("store_toggle", {"awb": awb, "stored": is_now_stored})
     return {"awb": awb, "stored": is_now_stored, "ts": time.time()}
 
 
@@ -9645,7 +9662,11 @@ def handle_truck_store_click(n_clicks_list):
     if not rows_by_awb:
         return no_update
 
-    stored_count, stored_awbs = storage_manager.mark_many_stored(rows_by_awb)
+    try:
+        stored_count, stored_awbs = storage_manager.mark_many_stored(rows_by_awb)
+    except _SHARED_WRITE_ERRORS as exc:
+        log.warning("Truck store write refused for %s: %s", plate_key, exc)
+        raise
     if not stored_count:
         return no_update
     data_cache.update_stored_flags(stored_awbs)
@@ -9681,7 +9702,12 @@ def handle_note_action(_adds, _submits, _dels, input_values, input_ids):
 
     if triggered.get("type") == "note-del":
         awb, _, note_id = str(triggered.get("index", "")).partition("|")
-        if not notes_manager.delete_note(awb, note_id):
+        try:
+            deleted = notes_manager.delete_note(awb, note_id)
+        except _SHARED_WRITE_ERRORS as exc:
+            log.warning("Note delete refused for %s: %s", awb, exc)
+            raise
+        if not deleted:
             return no_update
         activity_log.log_event("note_delete", {"awb": awb, "note_id": note_id})
         data_cache.bump_data_version()
@@ -9696,7 +9722,11 @@ def handle_note_action(_adds, _submits, _dels, input_values, input_ids):
             break
     if not awb or not text:
         return no_update
-    note = notes_manager.add_note(awb, text)
+    try:
+        note = notes_manager.add_note(awb, text)
+    except _SHARED_WRITE_ERRORS as exc:
+        log.warning("Note add refused for %s: %s", awb, exc)
+        raise
     if not note:
         return no_update
     activity_log.log_event("note_add", {"awb": awb, "note_id": note["id"]})
@@ -10049,6 +10079,14 @@ def _dev_unlock() -> list[str]:
     prevent_initial_call=True,
 )
 def dev_action(_ops, _dels, ovr_values, ovr_ids, token, version):
+    try:
+        return _dev_action(_ops, _dels, ovr_values, ovr_ids, token, version)
+    except _SHARED_WRITE_ERRORS as exc:
+        log.warning("Dev menu shared write refused: %s", exc)
+        return no_update, "A közös fájl most nem írható. Próbáld újra pár másodperc múlva."
+
+
+def _dev_action(_ops, _dels, ovr_values, ovr_ids, token, version):
     triggered = ctx.triggered_id
     if not triggered or not isinstance(triggered, dict):
         return no_update, no_update

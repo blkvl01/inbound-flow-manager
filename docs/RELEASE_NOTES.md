@@ -1,4 +1,19 @@
-# Inbound Flow Manager – v0.1.18
+# Inbound Flow Manager – v0.1.19
+
+Audit-javítások: biztonságosabb közös állapot, pontosabb adatolvasás.
+
+- Ha a közös Betárolva-, megjegyzés- vagy felülbírálás-fájl nem olvasható,
+  a program nem írja felül, hanem hibaüzenetet ad.
+- A Betárolva gomb a kívánt állapotot állítja be, nem vált oda-vissza. A
+  háttérfrissítés nem írja felül a friss betárolást.
+- Pihenő-szöveg helyesen: „14.30-ig”, „9h-ig”, dátum és idő, „8 óra”.
+- Az 1899/1900-as álldátumok kiszűrve, a szövegként tárolt súly számként
+  olvasva.
+- Éjszakai műszakban a Betárolt nézetből éjfélkor nem esnek ki a tételek.
+- KPI trend: nincs „None” sorozat.
+- TV: a készültségi sáv simábban animál.
+
+## Előző kiadás: v0.1.18
 
 A nyitó oldal javításai: villogásmentes kártyák, AWB-másolás, gyorsabb felület.
 
