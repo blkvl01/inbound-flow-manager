@@ -77,9 +77,14 @@ GLABS szinten csak a **nem kiadott** BUD-Pallets sorok számítanak aktív rakod
 
 ```text
 glabs_total      = adott GLABS nem kiadott sorai
-glabs_shippable  = ebből ready státuszú sorok
+glabs_shippable  = ebből azok, amelyek E_COMM N oszlop státusza (AWB alapján) ready
 glabs_ratio      = glabs_shippable / glabs_total
 ```
+
+Egy forrás (F10, 2026-11-30): a számláló pontosan a „Rakodás tételei” dropdown zöld
+(`is_ready`) sorainak száma. A BUD H oszlop (`kiad_status`) itt csak a kiadott sorok
+kiszűrésére kell. A Betárolva jelölés (`_apply_stored_state`) ugyanebbe a listába kerül
+(`is_manual`), a számláló a lista ready sorait számolja, `glabs_total`-ra vágva.
 
 Kiadott BUD sor nem kerül progressbe és nem kerül dropdownba.
 
@@ -172,7 +177,12 @@ Sürgősségi öregedés (aging):
 
 - `_AGING_HOURS = 4`: ha egy tétel **4+ órája felvéve** (`am_time`) ÉS már nincs úton
   (fizikailag itt van), akkor a normál operatív munka ELÉ kerül — túl régóta vár.
-- Az aged tieren belül a **legrégebben felvett** tétel az első (oldest-first).
+- Az aged tieren belül **nem** az idő az első rendező: előbb az operatív helyzet
+  (`operational_bucket`), aztán az LMP tie-break (`lmp_tier`), aztán a több kiadható
+  (`-glabs_shippable`), és csak ezután a felvétel ideje (`am`, régebbi elöl).
+  Szándékos (priority_engine.py, „ne csak az idő döntsön”): egy 9 órája váró, rakodásban
+  nem szereplő tétel egy 4,5 órás, sofőr-itt tétel MÖGÖTT van. Teszt:
+  `tests/test_priority_engine.py::test_aged_tier_orders_by_operational_state_before_age`.
 - Ez egy "hard gate", nem csak tie-break: egy 4+ órás, gyenge operatív helyzetű tétel
   megelőz egy friss, sofőr-itt + sok-kiadható tételt is.
 - Sorrend a gate-ek között: `AT/HU pihenő-hamarosan (0) > aged (1) > normál munka (2) > úton (3)`.
@@ -184,7 +194,10 @@ Rendezési kulcs:
 (
     hard_gate,            # -1 B2B, 0 AT/HU rest-soon, 1 aged (4+ óra), 2 normál, 3 úton
     arrival,              # csak úton tételnél: korábbi várható érkezés előrébb
-    am if aged else 0,    # aged tieren belül: legrégebben felvéve elöl
+    operational_bucket if aged else 0,  # aged tieren belül 1.: operatív helyzet
+    lmp_tier if aged else 0,            # aged tieren belül 2.: LMP tie-break
+    -glabs_shippable if aged else 0,    # aged tieren belül 3.: több kiadható elöl
+    am if aged else 0,                  # aged tieren belül 4.: legrégebben felvéve elöl
     priority_group,
     operational_bucket,   # driver itt/high > driver itt/low > rakodásban/high > rakodásban/low > nincs rakodásban
     -glabs_shippable,

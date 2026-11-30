@@ -269,6 +269,7 @@ class StoredFlagsConcurrencyTests(unittest.TestCase):
                 mock.patch.object(dc, "_apply_stored_state", side_effect=lambda d, s: d), \
                 mock.patch.object(dc, "apply_priorities", side_effect=lambda d: d), \
                 mock.patch.object(dc.notes_manager, "cleanup_missing"), \
+                mock.patch.object(dc.storage_manager, "cleanup_expired", return_value=0), \
                 mock.patch.object(dc, "_save_dashboard_cache"), \
                 mock.patch.object(dc, "_source_signature", return_value={}), \
                 mock.patch.object(dc, "update_stored_flags") as reapply:
@@ -286,6 +287,7 @@ class StoredFlagsConcurrencyTests(unittest.TestCase):
                 mock.patch.object(dc, "_apply_stored_state", side_effect=lambda d, s: d), \
                 mock.patch.object(dc, "apply_priorities", side_effect=lambda d: d), \
                 mock.patch.object(dc.notes_manager, "cleanup_missing"), \
+                mock.patch.object(dc.storage_manager, "cleanup_expired", return_value=0), \
                 mock.patch.object(dc, "_save_dashboard_cache"), \
                 mock.patch.object(dc, "_source_signature", return_value={}):
             self.assertTrue(dc._apply_read_result(result, first=False))

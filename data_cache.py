@@ -22,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 from config import ECOMM_FILE, PALLETS_FILE, REFRESH_INTERVAL_MS, _config_dir
-from data_reader import ECOMM_STALE_AFTER_MINUTES, ULD_DATA_PARSER_VERSION, load_all_flow_data, load_uld_data_fast
+from data_reader import ECOMM_STALE_AFTER_MINUTES, ULD_DATA_PARSER_VERSION, ecomm_stale_label, load_all_flow_data, load_uld_data_fast
 from priority_engine import apply_priorities
 import notes_manager
 import overrides_manager
@@ -369,52 +369,52 @@ def _apply_stored_state(df: pd.DataFrame, stored: set[str]) -> pd.DataFrame:
     if "glabs_id" not in df.columns or "glabs_total" not in df.columns:
         return df
 
-    stored_extra = df[
-        df["is_stored"]
-        & df["glabs_id"].notna()
-        & (df["glabs_id"].astype(str).str.strip() != "")
-        & ~df["bud_is_shippable"].fillna(False).astype(bool)
-    ]
-    if stored_extra.empty:
-        return df
+    def _awb_key(value) -> str:
+        return str(value or "").strip().upper()
 
-    extras_by_glabs = stored_extra.groupby("glabs_id")["awb"].nunique().to_dict()
-    for glabs_id, extra_count in extras_by_glabs.items():
-        mask = df["glabs_id"] == glabs_id
-        if not mask.any():
-            continue
+    # F10: a kártya számlálója = a "Rakodás tételei" zöld (is_ready) sorainak
+    # száma, a Betárolva jelölés is ebbe a listába kerül, így a kettő nem térhet
+    # el. A régi (BUD-alapú) cache-ből betöltött base értéket is így igazítjuk.
+    glabs_series = df["glabs_id"].fillna("").astype(str).str.strip()
+    for glabs_id in [gid for gid in glabs_series.unique().tolist() if gid]:
+        mask = glabs_series == glabs_id
         total = _series_max_int(df.loc[mask, "glabs_total"], 0)
-        base = _series_max_int(df.loc[mask, "glabs_shippable_base"], 0)
-        extra_count = _safe_int(extra_count, 0)
-        effective = min(total, base + extra_count) if total > 0 else base + extra_count
-        ratio = effective / total if total > 0 else 0.0
+        if total <= 0:
+            continue
+        base_items = _clone_loading_items(df.loc[mask, "glabs_loading_items_base"].iloc[0])
+        merged = base_items
+        subset = df[mask & df["is_stored"]]
+        if not subset.empty:
+            by_key = {_awb_key(item.get("awb")): item for item in merged if _awb_key(item.get("awb"))}
+            lmp_col = subset["lmp"].fillna("").astype(str) if "lmp" in subset.columns else pd.Series("", index=subset.index)
+            bud_lmp_col = subset["bud_lmp"].fillna("").astype(str) if "bud_lmp" in subset.columns else pd.Series("", index=subset.index)
+            lmp_resolved = lmp_col.where(lmp_col.str.strip() != "", bud_lmp_col)
+            for lmp, awb in zip(lmp_resolved.tolist(), subset["awb"].fillna("").astype(str).tolist()):
+                key = _awb_key(awb)
+                if not key:
+                    continue
+                existing = by_key.get(key)
+                if existing is not None:
+                    if not existing.get("is_ready"):
+                        existing.update({"status": "Betárolva", "is_ready": True, "is_manual": True})
+                    continue
+                extra = {"lmp": lmp, "awb": awb, "status": "Betárolva", "is_ready": True, "is_manual": True}
+                merged.append(extra)
+                by_key[key] = extra
+        effective = min(total, sum(1 for item in merged if item.get("is_ready")))
+        ratio = effective / total
         df.loc[mask, "glabs_shippable"] = effective
         df.loc[mask, "glabs_ratio"] = ratio
-
-        subset = stored_extra[stored_extra["glabs_id"] == glabs_id]
-        lmp_col = subset["lmp"].fillna("").astype(str) if "lmp" in subset.columns else pd.Series("", index=subset.index)
-        bud_lmp_col = subset["bud_lmp"].fillna("").astype(str) if "bud_lmp" in subset.columns else pd.Series("", index=subset.index)
-        awb_col = subset["awb"].fillna("").astype(str) if "awb" in subset.columns else pd.Series("", index=subset.index)
-        lmp_resolved = lmp_col.where(lmp_col.str.strip() != "", bud_lmp_col)
-        extras = [
-            {"lmp": lmp, "awb": awb, "status": "Betárolva", "is_ready": True, "is_manual": True}
-            for lmp, awb in zip(lmp_resolved.tolist(), awb_col.tolist())
-        ]
-        if extras and "glabs_loading_items" in df.columns:
-            existing_awbs = {str(item.get("awb") or "") for items in df.loc[mask, "glabs_loading_items"] for item in _clone_loading_items(items)}
-
-            def _with_extras(items):
-                merged = _clone_loading_items(items)
-                seen = {str(item.get("awb") or "") for item in merged}
-                for extra in extras:
-                    awb = str(extra.get("awb") or "")
-                    if awb and awb not in seen and awb not in existing_awbs:
-                        merged.append(dict(extra))
-                        seen.add(awb)
-                return merged
-
-            df.loc[mask, "glabs_loading_items"] = df.loc[mask, "glabs_loading_items"].apply(_with_extras)
-            df.loc[mask, "glabs_ready_items"] = df.loc[mask, "glabs_loading_items"].apply(_clone_loading_items)
+        df.loc[mask, "glabs_loading_items"] = pd.Series(
+            [_clone_loading_items(merged) for _ in range(int(mask.sum()))],
+            index=df.index[mask],
+            dtype="object",
+        )
+        df.loc[mask, "glabs_ready_items"] = pd.Series(
+            [_clone_loading_items(merged) for _ in range(int(mask.sum()))],
+            index=df.index[mask],
+            dtype="object",
+        )
 
     return df
 
@@ -740,7 +740,7 @@ def _has_good_data_locked() -> bool:
     )
 
 
-def _mark_read_stalled(reason: str, first: bool):
+def _mark_read_stalled(reason: str, first: bool, stale_source: bool = False):
     """A read is stuck or hard-failing: keep the last good data and flag the stall.
 
     The dashboard/TV keeps showing the last good snapshot (never blanks); the UI
@@ -767,7 +767,11 @@ def _mark_read_stalled(reason: str, first: bool):
                 _state["status"] = "loading"
             else:
                 _state["status"] = "error"
-                _state["errors"] = {"error": f"Az adatforrás jelenleg nem olvasható ({reason})."}
+                if stale_source:
+                    # F12: a fájl olvasható, csak régi a mentés — ne "nem olvasható".
+                    _state["errors"] = {"error": reason, "ecomm_source_stale": True}
+                else:
+                    _state["errors"] = {"error": f"Az adatforrás jelenleg nem olvasható ({reason})."}
         # Bump only when something a version-gated view renders changed (stall
         # onset, status, error text). A repeated stall retry (every 60 s) only
         # refreshes metadata; the stall badge/TV banner read it on their own tick.
@@ -792,6 +796,10 @@ def _apply_read_result(result, first: bool, read_started_at: datetime | None = N
     # A merely empty-but-OK read (no active items) has NO hard_read_failure flag
     # and is applied normally, so end-of-shift emptiness still shows correctly.
     if errors.get("hard_read_failure"):
+        if errors.get("ecomm_source_stale"):
+            _mark_read_stalled(ecomm_stale_label(errors.get("ecomm_source_age_minutes")), first,
+                               stale_source=True)
+            return False
         reason = errors.get("error") or errors.get("pallets_read_error") or "forrás olvasási hiba"
         _mark_read_stalled(str(reason), first)
         return False
@@ -831,6 +839,14 @@ def _apply_read_result(result, first: bool, read_started_at: datetime | None = N
         df = overrides_manager.apply_overrides_to_df(df)
         df = _apply_stored_state(df, stored)
         df = apply_priorities(df)
+        # F09: stored entries older than 30 days whose AWB is not live are
+        # dropped. An unreadable shared file aborts inside the lock, no write.
+        try:
+            storage_manager.cleanup_expired(
+                set(df["awb"].astype(str)) if "awb" in df.columns else set(),
+            )
+        except (storage_manager.SharedStateReadError, TimeoutError, OSError) as exc:
+            log.warning("Stored cleanup skipped: %s", exc)
         # Notes cleanup only on a successful background read (a UI render never
         # mutates shared files) — 48h grace inside.
         try:

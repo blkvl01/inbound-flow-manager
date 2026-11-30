@@ -116,7 +116,7 @@ class PriorityEngineTests(unittest.TestCase):
         self.assertTrue(bool(ranked.iloc[0]["is_aged"]))
 
     def test_oldest_aged_item_ranks_first_among_aged(self):
-        # Az aged tieren belül a legrégebben felvett tétel kerül előre.
+        # Azonos operatív helyzetben az aged tieren belül a legrégebben felvett kerül előre.
         df = pd.DataFrame([
             _row("aged_4h", ["Felvéve"], shippable=1, am_hours_ago=4.2),
             _row("aged_7h", ["Felvéve"], shippable=1, am_hours_ago=7),
@@ -126,6 +126,22 @@ class PriorityEngineTests(unittest.TestCase):
         ranked = priority_engine.apply_priorities(df)
 
         self.assertEqual(list(ranked["name"]), ["aged_7h", "aged_5h", "aged_4h"])
+
+    def test_aged_tier_orders_by_operational_state_before_age(self):
+        # F11: az aged tieren belül az operatív helyzet dönt (operational_bucket,
+        # lmp_tier, -count), az am csak tie-break. Egy 9 órája váró, rakodásban
+        # nem szereplő tétel a 4,5 órás, sofőr-itt tétel MÖGÉ kerül.
+        df = pd.DataFrame([
+            _row("aged_9h_passive", ["Felvéve"], in_bud=False, driver_active=False,
+                 shippable=1, am_hours_ago=9),
+            _row("aged_4_5h_active", ["Felvéve"], in_bud=True, driver_active=True,
+                 shippable=1, am_hours_ago=4.5),
+        ])
+
+        ranked = priority_engine.apply_priorities(df)
+
+        self.assertEqual(list(ranked["name"]), ["aged_4_5h_active", "aged_9h_passive"])
+        self.assertTrue(bool(ranked["is_aged"].all()))
 
     def test_just_under_threshold_is_not_aged(self):
         # 4 óra alatt nincs öregedési boost; a normál operatív rend marad.

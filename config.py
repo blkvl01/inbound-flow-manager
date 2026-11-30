@@ -225,6 +225,8 @@ _DEFAULT = {
     "shared_state_dir":          "",
     "refresh_interval_minutes": 10,
     "port":                     8501,
+    # E_COMM mentés-kor, ami felett az app régi adatnak tekinti a forrást.
+    "ecomm_stale_after_minutes": 60,
 }
 
 
@@ -433,7 +435,8 @@ def read_config_snapshot() -> dict:
 
 def save_config_updates(updates: dict) -> dict:
     cfg = read_config_snapshot()
-    allowed = {"ecomm_file", "pallets_file", "shared_state_dir", "refresh_interval_minutes", "port"}
+    allowed = {"ecomm_file", "pallets_file", "shared_state_dir", "refresh_interval_minutes", "port",
+               "ecomm_stale_after_minutes"}
     for key, value in (updates or {}).items():
         if key in allowed:
             cfg[key] = value
@@ -529,3 +532,14 @@ ECOMM_FILE          = CFG["ecomm_file"]
 PALLETS_FILE        = CFG["pallets_file"]
 REFRESH_INTERVAL_MS = int(CFG["refresh_interval_minutes"]) * 60 * 1000
 PORT                = int(CFG.get("port", 8501))
+
+
+def _positive_minutes(value, default: int) -> int:
+    try:
+        minutes = int(float(value))
+    except (TypeError, ValueError):
+        return default
+    return minutes if minutes > 0 else default
+
+
+ECOMM_STALE_AFTER_MINUTES = _positive_minutes(CFG.get("ecomm_stale_after_minutes"), 60)

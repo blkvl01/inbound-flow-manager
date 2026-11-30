@@ -129,6 +129,23 @@ def read_shared_json(path: Path, label: str, *, strict: bool):
     return data
 
 
+# mtime-keyed read cache (notes_manager pattern): a UI render must not re-read
+# and re-parse the shared OneDrive file when it has not changed.
+_read_cache: dict = {"key": None, "data": {}, "rows": None}
+
+
+def _file_key(path: Path):
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return (str(path), st.st_mtime_ns, st.st_size)
+
+
+def _invalidate_read_cache() -> None:
+    _read_cache.update({"key": None, "data": {}, "rows": None})
+
+
 def _read_unlocked(strict: bool = False) -> dict:
     data = read_shared_json(_path(), "stored_awbs", strict=strict)
     if data is None:
@@ -138,7 +155,17 @@ def _read_unlocked(strict: bool = False) -> dict:
 
 
 def load_stored() -> dict:
-    return _read_unlocked()
+    """Shared stored state. mtime-cached; a transient read error is never cached."""
+    path = _path()
+    key = _file_key(path)
+    if key is not None and _read_cache["key"] == key:
+        return dict(_read_cache["data"])
+    data = read_shared_json(path, "stored_awbs", strict=False)
+    if data is None:
+        return dict(_last_good["data"])
+    _last_good["data"] = data
+    _read_cache.update({"key": key, "data": data, "rows": None})
+    return dict(data)
 
 
 def _atomic_write(data: dict):
@@ -218,6 +245,7 @@ def _locked_data():
         data = _read_unlocked(strict=True)
         yield data
         _atomic_write(data)
+        _invalidate_read_cache()
     finally:
         _release_lock()
 
@@ -356,18 +384,81 @@ def set_stored(awb: str, want_stored: bool, row: dict | None = None) -> tuple[bo
         return changed, awb in data, set(data.keys())
 
 
+def _parsed_snapshot_rows() -> list[tuple[str, dict]]:
+    stored = load_stored()
+    key = _read_cache["key"]
+    if key is not None and _read_cache["rows"] is not None:
+        return _read_cache["rows"]
+    rows: list[tuple[str, dict]] = []
+    for awb, entry in stored.items():
+        if not isinstance(entry, dict):
+            continue
+        snap = entry.get("snapshot", {})
+        if snap:
+            row = _from_snapshot(snap)
+            row["is_stored"] = True
+            row["_snapshot"] = True
+            row["stored_at"] = entry.get("stored_at", "")
+            row["stored_by"] = entry.get("stored_by", "")
+            row["stored_on"] = entry.get("stored_on", "")
+            rows.append((awb, row))
+    if key is not None and _read_cache["key"] == key:
+        _read_cache["rows"] = rows
+    return rows
+
+
 def get_snapshot_rows(exclude_awbs: set) -> list[dict]:
     """Return snapshot dicts for stored AWBs NOT in the live dataset."""
-    result = []
-    for awb, entry in load_stored().items():
-        if awb not in exclude_awbs:
-            snap = entry.get("snapshot", {})
-            if snap:
-                row = _from_snapshot(snap)
-                row["is_stored"] = True
-                row["_snapshot"] = True
-                row["stored_at"] = entry.get("stored_at", "")
-                row["stored_by"] = entry.get("stored_by", "")
-                row["stored_on"] = entry.get("stored_on", "")
-                result.append(row)
-    return result
+    exclude = exclude_awbs or set()
+    return [dict(row) for awb, row in _parsed_snapshot_rows() if awb not in exclude]
+
+
+# F09: time-based retention. A stored entry whose AWB is gone from the live
+# data and was stored more than this many days ago is removed on the
+# background refresh (the "Kiadva" cleanup alone never catches items that
+# never reach BUD-Pallets or were deleted there).
+STORED_RETENTION_DAYS = 30
+
+
+def _stored_age_days(entry, now: datetime) -> float | None:
+    if not isinstance(entry, dict):
+        return None
+    try:
+        stored_at = datetime.fromisoformat(str(entry.get("stored_at") or ""))
+    except ValueError:
+        return None
+    if stored_at.tzinfo is not None:
+        stored_at = stored_at.replace(tzinfo=None)
+    return (now - stored_at).total_seconds() / 86400.0
+
+
+def cleanup_expired(live_awbs: set, max_age_days: float = STORED_RETENTION_DAYS) -> int:
+    """Drop stored entries older than max_age_days whose AWB is not live.
+
+    Called only from the background refresh. An empty live set is skipped (it
+    can be a transient empty read). An entry with an unparseable stored_at is
+    kept. An unreadable shared file raises SharedStateReadError inside the
+    lock before anything is written.
+    """
+    live = {str(a).strip() for a in (live_awbs or set()) if str(a).strip()}
+    if not live:
+        return 0
+    now = datetime.now()
+
+    def _expired(awb, entry) -> bool:
+        if awb in live:
+            return False
+        age = _stored_age_days(entry, now)
+        return age is not None and age > max_age_days
+
+    if not any(_expired(awb, entry) for awb, entry in load_stored().items()):
+        return 0
+    removed = 0
+    with _locked_data() as data:
+        for awb in [a for a, e in data.items() if _expired(a, e)]:
+            del data[awb]
+            removed += 1
+    if removed:
+        log.info("Betarolva cleanup: %d lejart bejegyzes (> %s nap, nincs a live adatban)",
+                 removed, max_age_days)
+    return removed

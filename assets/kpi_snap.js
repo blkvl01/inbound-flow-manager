@@ -530,10 +530,10 @@
   var dotsRail = null;
   var SECTION_NAMES = {
     "kpi-tracking-section": "KPI Tracking",
-    "kpi-flow-section": "SHIFT VOLUME",
-    "kpi-bands-section": "TIME BANDS",
+    "kpi-flow-section": "MŰSZAK VOLUMEN",
+    "kpi-bands-section": "IDŐSÁVOK",
     "kpi-temu-section": "TEMU KPI",
-    "kpi-trend-section": "VOLUME TREND"
+    "kpi-trend-section": "VOLUMEN TREND"
   };
   function sectionName(el, i) {
     for (var k in SECTION_NAMES) { if (el && el.classList && el.classList.contains(k)) return SECTION_NAMES[k]; }

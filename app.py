@@ -2624,10 +2624,10 @@ def _kpi_page_chart_shell(key: str, label: str, accent_label: str) -> html.Div:
                 html.Div(
                     className="kpi-page-metric current is-active-view",
                     role="button", tabIndex=0,
-                    title="Show the current shift on the chart",
+                    title="Aktuális műszak a diagramon",
                     **{"data-flow": key, "data-view": "current"},
                     children=[
-                        html.Span("Current", className="kpi-page-metric-label"),
+                        html.Span("Aktuális", className="kpi-page-metric-label"),
                         html.Strong(id=f"kpi-page-{key}-current-kg", children="–"),
                         html.Span(id=f"kpi-page-{key}-current-range", className="kpi-page-metric-range", children=""),
                     ],
@@ -2635,10 +2635,10 @@ def _kpi_page_chart_shell(key: str, label: str, accent_label: str) -> html.Div:
                 html.Div(
                     className="kpi-page-metric prev",
                     role="button", tabIndex=0,
-                    title="Show the previous shift on the chart",
+                    title="Előző műszak a diagramon",
                     **{"data-flow": key, "data-view": "prev"},
                     children=[
-                        html.Span("Previous", className="kpi-page-metric-label"),
+                        html.Span("Előző", className="kpi-page-metric-label"),
                         html.Strong(id=f"kpi-page-{key}-prev-kg", children="–"),
                         html.Span(id=f"kpi-page-{key}-prev-range", className="kpi-page-metric-range", children=""),
                     ],
@@ -2663,7 +2663,7 @@ def _kpi_trend_shell() -> html.Section:
         html.Div(className="kpi-trend-card-glow"),
         html.Div(className="kpi-trend-head", children=[
             html.Div(className="kpi-trend-head-titles", children=[
-                html.Div("Volume trend", className="kpi-page-kicker"),
+                html.Div("Volumen trend", className="kpi-page-kicker"),
                 html.H2("Inbound trend", id="kpi-trend-title", className="kpi-trend-title"),
             ]),
             html.Div(className="kpi-trend-toolbar", children=[
@@ -2695,10 +2695,10 @@ def _kpi_temu_shell() -> html.Section:
         html.Div(className="kpi-temu-card-glow"),
         html.Div(className="kpi-temu-head", children=[
             html.Div(className="kpi-temu-head-titles", children=[
-                html.Div("Lead-time stages", className="kpi-page-kicker"),
+                html.Div("Átfutási szakaszok", className="kpi-page-kicker"),
                 html.H2("TEMU KPI", id="kpi-temu-title", className="kpi-temu-title"),
                 html.Div(id="kpi-temu-subtitle", className="kpi-temu-subtitle",
-                         children="Average stage durations by ATA day"),
+                         children="Átlagos szakaszidők ATA nap szerint"),
             ]),
             html.Div(className="kpi-temu-toolbar", children=[
                 # From/To date range pickers (rendered client-side).
@@ -2735,11 +2735,11 @@ def _kpi_flow_section() -> html.Section:
     return html.Section(className="kpi-snap-section kpi-flow-section", children=[
         html.Div(className="kpi-flow-mode-row", children=[
             html.Div(className="kpi-flow-mode-control", id="kpi-flow-mode-control",
-                     role="group", **{"aria-label": "KPI flow chart mode"}, children=[
-                html.Button("Shift based", className="kpi-flow-mode-btn is-on",
+                     role="group", **{"aria-label": "KPI diagram mód"}, children=[
+                html.Button("Műszak", className="kpi-flow-mode-btn is-on",
                             id="kpi-flow-mode-shift",
                             **{"data-flow-mode": "shift", "aria-pressed": "true"}, n_clicks=0),
-                html.Button("Day based", className="kpi-flow-mode-btn",
+                html.Button("Nap", className="kpi-flow-mode-btn",
                             id="kpi-flow-mode-day",
                             **{"data-flow-mode": "day", "aria-pressed": "false"}, n_clicks=0),
             ]),
@@ -2751,19 +2751,19 @@ def _kpi_flow_section() -> html.Section:
         html.Div(id="kpi-flow-day-panel", className="kpi-flow-day-panel", children=[
             html.Div(className="kpi-flow-day-head", children=[
                 html.Div(className="kpi-flow-day-titleblock", children=[
-                    html.H2("Inbound vs outbound", className="kpi-flow-day-title"),
-                    html.Div("Daily volume comparison", className="kpi-flow-day-subtitle"),
+                    html.H2("Inbound és outbound", className="kpi-flow-day-title"),
+                    html.Div("Napi volumen összevetés", className="kpi-flow-day-subtitle"),
                 ]),
                 html.Div(className="kpi-flow-day-controls", children=[
                     html.Div(className="kpi-flow-period-control", id="kpi-flow-period-control",
-                             role="group", **{"aria-label": "KPI flow day range"}, children=[
-                        html.Button("7 day", className="kpi-flow-period-btn is-on",
+                             role="group", **{"aria-label": "KPI napi időszak"}, children=[
+                        html.Button("7 nap", className="kpi-flow-period-btn is-on",
                                     **{"data-flow-days": "7", "aria-pressed": "true"}, n_clicks=0),
-                        html.Button("14 day", className="kpi-flow-period-btn",
+                        html.Button("14 nap", className="kpi-flow-period-btn",
                                     **{"data-flow-days": "14", "aria-pressed": "false"}, n_clicks=0),
                     ]),
                     html.Div(className="kpi-flow-unit-control", id="kpi-flow-unit-control",
-                             role="group", **{"aria-label": "KPI flow unit"}, children=[
+                             role="group", **{"aria-label": "KPI mértékegység"}, children=[
                         html.Button("kg", className="kpi-flow-unit-btn is-on",
                                     **{"data-flow-unit": "kg", "aria-pressed": "true"}, n_clicks=0),
                         html.Button("colli", className="kpi-flow-unit-btn",
@@ -2777,22 +2777,22 @@ def _kpi_flow_section() -> html.Section:
                 html.Div(className="kpi-flow-day-stat inbound", children=[
                     html.Span("Inbound", className="kpi-flow-day-stat-label"),
                     html.Strong(id="kpi-flow-day-inbound-total-value", children="–"),
-                    html.Small(id="kpi-flow-day-inbound-total-meta", children="Period total"),
+                    html.Small(id="kpi-flow-day-inbound-total-meta", children="Időszak összesen"),
                 ]),
                 html.Div(className="kpi-flow-day-stat inbound average", children=[
-                    html.Span("Inbound avg/day", className="kpi-flow-day-stat-label"),
+                    html.Span("Inbound átl./nap", className="kpi-flow-day-stat-label"),
                     html.Strong(id="kpi-flow-day-inbound-avg-value", children="–"),
-                    html.Small(id="kpi-flow-day-inbound-avg-meta", children="Daily average"),
+                    html.Small(id="kpi-flow-day-inbound-avg-meta", children="Napi átlag"),
                 ]),
                 html.Div(className="kpi-flow-day-stat outbound", children=[
                     html.Span("Outbound", className="kpi-flow-day-stat-label"),
                     html.Strong(id="kpi-flow-day-outbound-total-value", children="–"),
-                    html.Small(id="kpi-flow-day-outbound-total-meta", children="Period total"),
+                    html.Small(id="kpi-flow-day-outbound-total-meta", children="Időszak összesen"),
                 ]),
                 html.Div(className="kpi-flow-day-stat outbound average", children=[
-                    html.Span("Outbound avg/day", className="kpi-flow-day-stat-label"),
+                    html.Span("Outbound átl./nap", className="kpi-flow-day-stat-label"),
                     html.Strong(id="kpi-flow-day-outbound-avg-value", children="–"),
-                    html.Small(id="kpi-flow-day-outbound-avg-meta", children="Daily average"),
+                    html.Small(id="kpi-flow-day-outbound-avg-meta", children="Napi átlag"),
                 ]),
             ]),
             html.Div(id="kpi-flow-day-chart", className="kpi-flow-day-chart"),
@@ -2806,10 +2806,10 @@ def _kpi_tracking_section() -> html.Section:
     return html.Section(className="kpi-snap-section kpi-tracking-section", children=[
         html.Div(className="kpi-tracking-head", children=[
             html.Div(children=[
-                html.H2("Warehouse tracking", className="kpi-tracking-title"),
-                html.Div("Click a group for the breakdown", className="kpi-tracking-subtitle"),
+                html.H2("Raktárkövetés", className="kpi-tracking-title"),
+                html.Div("Kattints egy csoportra a bontáshoz", className="kpi-tracking-subtitle"),
             ]),
-            html.Div("500 000 kg capacity", className="kpi-tracking-capacity"),
+            html.Div("500 000 kg kapacitás", className="kpi-tracking-capacity"),
         ]),
         html.Div(id="kpi-tracking-summary", className="kpi-tracking-summary", children=[
             html.Section(className=f"kpi-tracking-group {group_cls}", children=[
@@ -2825,23 +2825,23 @@ def _kpi_tracking_section() -> html.Section:
                 ]),
             ])
             for group_cls, title, labels in (
-                ("warehouse", "Warehouse", (
-                    "Current warehouse saturation",
-                    "Active items",
+                ("warehouse", "Raktár", (
+                    "Aktuális raktártelítettség",
+                    "Aktív tételek",
                 )),
-                ("operations", "12h operations", (
-                    "To transfer (NOA + ATA)",
-                    "To release (releasable)",
-                    "ATA > 12h, not transferred",
+                ("operations", "12 órás műveletek", (
+                    "Áttárolandó (NOA + ATA)",
+                    "Kiadandó (kiadható)",
+                    "ATA > 12 óra, nincs áttárolva",
                 )),
-                ("arrivals", "Expected arrivals", (
-                    "Expected arrivals",
-                    "Already arrived",
-                    "Already transferred",
-                    "Remaining expected",
+                ("arrivals", "Várható beérkezők", (
+                    "Várható beérkezők",
+                    "Már megérkezett",
+                    "Már áttárolva",
+                    "Még várható",
                 )),
-                ("forecast", "Unit ratios", (
-                    "Status composition",
+                ("forecast", "Egységarányok", (
+                    "Státuszmegoszlás",
                     "Kg / parcel",
                     "Kg / colli",
                     "Kg / AWB",
@@ -2887,23 +2887,23 @@ def _kpi_bands_section() -> html.Section:
     return html.Section(className="kpi-snap-section kpi-bands-section kpi-reveal-pending", children=[
         html.Div(className="kpi-bands-head", children=[
             html.Div(className="kpi-bands-head-text", children=[
-                html.Div("Daypart distribution", className="kpi-bands-eyebrow"),
-                html.H2("Operational time bands", className="kpi-bands-title"),
+                html.Div("Napszak szerinti megoszlás", className="kpi-bands-eyebrow"),
+                html.H2("Üzemi idősávok", className="kpi-bands-title"),
                 html.Div(
                     id="kpi-bands-subtitle",
                     className="kpi-bands-subtitle",
-                    children="Inbound and outbound by 4-hour window",
+                    children="Inbound és outbound 4 órás sávonként",
                 ),
             ]),
             html.Div(className="kpi-bands-controls", children=[
                 html.Div(className="kpi-bands-day-nav", children=[
                     html.Button(_fi("chev-left"), className="kpi-bands-day-btn",
-                                **{"data-band-day": "prev", "aria-label": "Previous day"}, n_clicks=0),
+                                **{"data-band-day": "prev", "aria-label": "Előző nap"}, n_clicks=0),
                     html.Span(id="kpi-bands-day-label", className="kpi-bands-day-label"),
                     html.Select(id="kpi-bands-day-select", className="kpi-bands-day-select",
-                                **{"aria-label": "Select operational day"}),
+                                **{"aria-label": "Üzemi nap kiválasztása"}),
                     html.Button(_fi("chev-right"), className="kpi-bands-day-btn",
-                                **{"data-band-day": "next", "aria-label": "Next day"}, n_clicks=0),
+                                **{"data-band-day": "next", "aria-label": "Következő nap"}, n_clicks=0),
                 ]),
                 html.Div(className="kpi-bands-toggle", **{"data-toggle": "metric"}, children=[
                     html.Button("KG", className="kpi-bands-tg-btn is-active",
@@ -9084,9 +9084,11 @@ def _update_dashboard_outputs(_poll, flow_mode, _kézi, _store, _note, priority_
         last_ok = state.get("last_success_refresh")
         meta = (f"Utolsó sikeres beolvasás: {last_ok.strftime('%H:%M')}" if last_ok
                 else "Még nem volt sikeres beolvasás")
+        state_errors = state.get("errors") or {}
         panel = _data_state_panel(
-            "error", "Az adatforrás nem olvasható",
-            detail=(state.get("errors") or {}).get("error", "Ismeretlen hiba"),
+            "error",
+            "Nincs friss E_COMM mentés" if state_errors.get("ecomm_source_stale") else "Az adatforrás nem olvasható",
+            detail=state_errors.get("error", "Ismeretlen hiba"),
             meta=meta + " · automatikus újrapróba folyamatban", retry=True,
         )
         return panel, html.Span(), None, data_version

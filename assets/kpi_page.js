@@ -533,7 +533,7 @@
     if (!active || !latestPagePayload) return;
     var payload = latestPagePayload;
     var updated = document.getElementById("kpi-page-updated");
-    if (updated) updated.textContent = payload.updated ? ("Updated: " + payload.updated) : "";
+    if (updated) updated.textContent = payload.updated ? ("Frissítve: " + payload.updated) : "";
     if (active === "tracking") {
       renderFlow("inbound", payload.inbound);
       renderFlow("outbound", payload.outbound);
@@ -923,9 +923,9 @@
       : flowDayTotals(rows);
     var divisor = selected ? 1 : Math.max(1, rows.length);
     var meta = selected
-      ? ((rows[idx].label || rows[idx].date || "Selected day") + " selected")
-      : (rows.length + " day total");
-    var avgMeta = selected ? "Selected day value" : "Average per day";
+      ? ((rows[idx].label || rows[idx].date || "Kiválasztott nap") + " kiválasztva")
+      : (rows.length + " napi összesen");
+    var avgMeta = selected ? "Kiválasztott nap értéke" : "Napi átlag";
     setFlowSummaryValue("kpi-flow-day-inbound-total-value", totals.inbound);
     setFlowSummaryValue("kpi-flow-day-inbound-avg-value", totals.inbound / divisor);
     setFlowSummaryValue("kpi-flow-day-outbound-total-value", totals.outbound);
@@ -959,7 +959,7 @@
     flowDayRenderSig = sig;
 
     if (!rows.length) {
-      host.innerHTML = '<div class="kpi-page-chart-empty">No daily data</div>';
+      host.innerHTML = '<div class="kpi-page-chart-empty">Nincs napi adat</div>';
       return;
     }
 
@@ -1271,7 +1271,7 @@
     });
 
     var original = btn ? btn.textContent : "";
-    if (btn) { btn.disabled = true; btn.classList.add("is-loading"); btn.textContent = "Export..."; }
+    if (btn) { btn.disabled = true; btn.classList.add("is-loading"); btn.textContent = "Exportálás..."; }
 
     fetch("/kpi-flow-day-export", {
       method: "POST",
@@ -1328,7 +1328,7 @@
       .filter(function (v) { return v; });
 
     if (!labels.length) {
-      host.innerHTML = '<div class="kpi-page-chart-empty">No hourly data</div>';
+      host.innerHTML = '<div class="kpi-page-chart-empty">Nincs óránkénti adat</div>';
       return;
     }
 
@@ -1723,14 +1723,14 @@
       var hourObj = hours[idx] || {};
       var share = seriesTotal > 0 ? (cp.kg / seriesTotal) : 0;
       var cumShare = seriesTotal > 0 ? (cumulative / seriesTotal) : 0;
-      var stateText = hourObj.current ? "Current hour"
-        : (hourObj.active ? "Closed hour" : "No data yet");
+      var stateText = hourObj.current ? "Aktuális óra"
+        : (hourObj.active ? "Lezárt óra" : "Még nincs adat");
       detail.innerHTML =
-        '<button class="kpi-page-detail-close" aria-label="Close"><span class="fi fi-x" aria-hidden="true"></span></button>' +
+        '<button class="kpi-page-detail-close" aria-label="Bezárás"><span class="fi fi-x" aria-hidden="true"></span></button>' +
         '<div class="kpi-page-detail-h">' + esc(labels[idx] || "") + ':00 · ' + esc(stateText) + '</div>' +
-        '<div class="kpi-page-detail-row"><span>This hour</span><b>' + esc(fmtKg(cp.kg)) + '</b></div>' +
-        '<div class="kpi-page-detail-row"><span>Of shift</span><b>' + fmtPercent(share) + '</b></div>' +
-        '<div class="kpi-page-detail-row"><span>Cumulative</span><b>' + esc(fmtKg(cumulative)) + ' · ' + fmtPercent(cumShare) + '</b></div>';
+        '<div class="kpi-page-detail-row"><span>Ebben az órában</span><b>' + esc(fmtKg(cp.kg)) + '</b></div>' +
+        '<div class="kpi-page-detail-row"><span>A műszakból</span><b>' + fmtPercent(share) + '</b></div>' +
+        '<div class="kpi-page-detail-row"><span>Halmozott</span><b>' + esc(fmtKg(cumulative)) + ' · ' + fmtPercent(cumShare) + '</b></div>';
       detail.style.left = Math.max(8, Math.min(92, cp.x / SVG_W * 100)) + "%";
       detail.style.opacity = "1";
       detail.classList.add("is-open");
@@ -1872,10 +1872,10 @@
     comp = comp || {};
     payload = payload || {};
     var segs = [
-      { key: "felveve",     label: "Transfer",   val: Math.max(0, asNumber(comp.felveve)) },
+      { key: "felveve",     label: "Felvéve",    val: Math.max(0, asNumber(comp.felveve)) },
       { key: "ertesito",    label: "NOA",         val: Math.max(0, asNumber(comp.ertesito)) },
       { key: "megerkezett", label: "ATA",         val: Math.max(0, asNumber(comp.megerkezett)) },
-      { key: "szemles",     label: "Inspection",  val: Math.max(0, asNumber(comp.szemles)) }
+      { key: "szemles",     label: "Szemlés",     val: Math.max(0, asNumber(comp.szemles)) }
     ];
     var total = segs.reduce(function (s, x) { return s + x.val; }, 0);
     var offset = 0;
@@ -1925,7 +1925,7 @@
     var groupDelay = 0.10 + Math.min(trackingGroupSeq * 0.075, 0.38);
     trackingGroupSeq += 1;
     return '<section class="kpi-tracking-group ' + esc(tone || "") + '" data-group="' + esc(group) +
-      '" role="button" tabindex="0" title="Open breakdown" style="--kpi-group-delay:' +
+      '" role="button" tabindex="0" title="Bontás megnyitása" style="--kpi-group-delay:' +
       groupDelay.toFixed(3) + 's">' +
       '<div class="kpi-tracking-group-head"><span>' + esc(title) + '</span></div>' +
       '<div class="kpi-tracking-group-grid">' + cards.join("") + '</div>' +
@@ -1960,10 +1960,10 @@
 
   function saturationStatus(ratio) {
     var pct = clamp(asNumber(ratio) * 100, 0, 100);
-    if (pct >= 95) return { label: "Critical saturation", color: "#fb7185", cls: "critical" };
-    if (pct >= 85) return { label: "High saturation", color: "#f97316", cls: "high" };
-    if (pct >= 70) return { label: "Elevated saturation", color: "#facc15", cls: "elevated" };
-    return { label: "Normal saturation", color: "#34d399", cls: "normal" };
+    if (pct >= 95) return { label: "Kritikus telítettség", color: "#fb7185", cls: "critical" };
+    if (pct >= 85) return { label: "Magas telítettség", color: "#f97316", cls: "high" };
+    if (pct >= 70) return { label: "Emelkedett telítettség", color: "#facc15", cls: "elevated" };
+    return { label: "Normál telítettség", color: "#34d399", cls: "normal" };
   }
 
   function saturationCard(saturation, capacity) {
@@ -1973,7 +1973,7 @@
     return '<div class="kpi-tracking-card saturation saturation-' + esc(status.cls) +
       '" style="--kpi-card-delay:' + cardDelay.toFixed(3) + 's">' +
       satArcSvg(saturation.ratio, status.color) +
-      '<span>Current warehouse saturation</span>' +
+      '<span>Aktuális raktártelítettség</span>' +
       trackingValue(saturation.ratio, "ratio", "tracking:warehouse-saturation") +
       '<em class="kpi-saturation-kg">' + esc(fmtKgFull(saturation.kg) + (capacity ? " / " + fmtKgFull(capacity) : "")) + '</em>' +
       '<small>' + esc(status.label) + '</small>' +
@@ -1986,10 +1986,10 @@
     var cardDelay = 0.16 + Math.min(trackingCardSeq * 0.078, 1.02);
     trackingCardSeq += 1;
     return '<div class="kpi-tracking-card kpi-capacity-card" style="--kpi-card-delay:' + cardDelay.toFixed(3) + 's;--sat-color:' + esc(status.color) + '">' +
-      '<span>Active items</span>' +
+      '<span>Aktív tételek</span>' +
       '<strong class="kpi-capacity-awb-count">' + esc(String(asNumber(activeItems)) + " AWB") + '</strong>' +
       '<div class="kpi-capacity-bar-track"><i class="kpi-capacity-bar-fill" style="--sat-pct:' + pct.toFixed(1) + '%"></i></div>' +
-      '<small class="kpi-capacity-pct-label">' + pct.toFixed(1) + '% capacity</small>' +
+      '<small class="kpi-capacity-pct-label">' + pct.toFixed(1) + '% kapacitás</small>' +
     '</div>';
   }
 
@@ -2042,11 +2042,11 @@
     if (fmt === "pct") return (Math.round(n * 10) / 10).toString().replace(".", ",") + "%";
     if (fmt === "unit") return (Math.round(n * 100) / 100).toString().replace(".", ",") + " kg";
     if (fmt === "int") return thousands(n);
-    if (fmt === "items") return thousands(n) + " items";
+    if (fmt === "items") return thousands(n) + " tétel";
     if (fmt === "colli") return thousands(n) + " colli";
     if (fmt === "awb") return "≈ " + thousands(n) + " AWB";
-    if (fmt === "kg_day") return thousands(n) + " kg/day";
-    if (fmt === "perh_cnt") return (Math.round(n * 10) / 10).toString().replace(".", ",") + " items/h";
+    if (fmt === "kg_day") return thousands(n) + " kg/nap";
+    if (fmt === "perh_cnt") return (Math.round(n * 10) / 10).toString().replace(".", ",") + " tétel/óra";
     if (fmt === "perh_kg") return thousands(n) + " kg/h";
     return fmtKgFull(n);
   }
@@ -2124,24 +2124,24 @@
       var sr = payload.shift_rates || {};
       var srIn = sr.inbound || {}, srOut = sr.outbound || {};
       var freeAwb = free / 2200;  // átlag 2,2 t / AWB
-      return '<div class="kpi-detail-title">Warehouse saturation · ' + esc(status.label) + '</div>' +
+      return '<div class="kpi-detail-title">Raktártelítettség · ' + esc(status.label) + '</div>' +
         '<div class="kpi-detail-satbar saturation-' + esc(status.cls) +
           '" style="--sat-pct:' + pct.toFixed(1) + '%;--sat-color:' + esc(status.color) + '"><i></i></div>' +
         '<div class="kpi-detail-cells">' +
-          statCell("Occupied", used, "kg") +
-          statCell("Free", free, "kg") +
-          statCell("Capacity", cap, "kg") +
-          statCell("Utilization", pct, "pct") +
-          statCell("Active items", payload.active_warehouse_items, "items") +
+          statCell("Foglalt", used, "kg") +
+          statCell("Szabad", free, "kg") +
+          statCell("Kapacitás", cap, "kg") +
+          statCell("Kihasználtság", pct, "pct") +
+          statCell("Aktív tételek", payload.active_warehouse_items, "items") +
         '</div>' +
-        '<div class="kpi-detail-subtitle">Capacity and flow</div>' +
+        '<div class="kpi-detail-subtitle">Kapacitás és áramlás</div>' +
         '<div class="kpi-detail-cells kpi-detail-extra">' +
-          '<div class="kpi-detail-cell wh-free"><span>AWB room at 2.2 t avg</span>' +
+          '<div class="kpi-detail-cell wh-free"><span>AWB-hely 2,2 t átlaggal</span>' +
             cu(freeAwb, "awb") + '</div>' +
-          statCell("7-day inbound avg", waIn.kg, "kg_day") +
-          statCell("7-day outbound avg", waOut.kg, "kg_day") +
-          dualCell("Shift inbound rate", cu(srIn.count_per_h, "perh_cnt"), cu(srIn.kg_per_h, "perh_kg"), "wh-in") +
-          dualCell("Shift outbound rate", cu(srOut.count_per_h, "perh_cnt"), cu(srOut.kg_per_h, "perh_kg"), "wh-out") +
+          statCell("7 napos inbound átlag", waIn.kg, "kg_day") +
+          statCell("7 napos outbound átlag", waOut.kg, "kg_day") +
+          dualCell("Műszak inbound tempó", cu(srIn.count_per_h, "perh_cnt"), cu(srIn.kg_per_h, "perh_kg"), "wh-in") +
+          dualCell("Műszak outbound tempó", cu(srOut.count_per_h, "perh_cnt"), cu(srOut.kg_per_h, "perh_kg"), "wh-out") +
         '</div>';
     }
     if (group === "operations") {
@@ -2149,11 +2149,11 @@
       var r = asNumber(payload.to_release_12h_kg);
       var l = asNumber(payload.ata_more_than_12h_not_transferred_kg);
       var mx = Math.max(t, r, l, 1);
-      return '<div class="kpi-detail-title">Next 12 hours</div>' +
+      return '<div class="kpi-detail-title">Következő 12 óra</div>' +
         '<div class="kpi-detail-cells kpi-detail-ops">' +
-          opCell("To transfer (NOA + ATA)", t, mx, "op-transfer") +
-          opCell("To release (releasable)", r, mx, "op-release") +
-          opCell("ATA > 12h, not transferred", l, mx, "op-late") +
+          opCell("Áttárolandó (NOA + ATA)", t, mx, "op-transfer") +
+          opCell("Kiadandó (kiadható)", r, mx, "op-release") +
+          opCell("ATA > 12 óra, nincs áttárolva", l, mx, "op-late") +
         '</div>';
     }
     if (group === "arrivals") {
@@ -2166,18 +2166,18 @@
         { field: "remaining_expected_parcel_kg" },
         { field: "remaining_expected_colli_kg" }
       ]);
-      return '<div class="kpi-detail-title">Expected arrivals · daily</div>' +
+      return '<div class="kpi-detail-title">Várható beérkezők · napi</div>' +
         detailTable([
-          "Day",
-          "Expected arrivals",
-          "Already arrived",
-          "Already transferred",
-          "Remaining expected arrivals",
-          "Remaining expected arrival (Based on parcel)",
-          "Remaining expected arrival (Based on colli)"
+          "Nap",
+          "Várható beérkezők",
+          "Már megérkezett",
+          "Már áttárolva",
+          "Még várható",
+          "Még várható (parcel alapján)",
+          "Még várható (colli alapján)"
         ], body, "kpi-detail-rows-wide") +
-        '<div class="kpi-detail-foot">' + esc(live.todayLabel) + ' expected ' +
-        cu(live.today.expected, "kg") + ' · yesterday ' + esc(live.yesterdayLabel) + ' ' +
+        '<div class="kpi-detail-foot">' + esc(live.todayLabel) + ' várható ' +
+        cu(live.today.expected, "kg") + ' · tegnap ' + esc(live.yesterdayLabel) + ' ' +
         cu(live.yesterday.expected, "kg") + '</div>';
     }
     if (group === "forecast") {
@@ -2185,8 +2185,8 @@
         { field: "remaining_expected_parcel_kg" },
         { field: "remaining_expected_colli_kg" }
       ]);
-      return '<div class="kpi-detail-title">Unit ratios · daily</div>' +
-        detailTable(["Day", "Parcel-based", "Colli-based"], body2, "kpi-detail-rows-forecast");
+      return '<div class="kpi-detail-title">Egységarányok · napi</div>' +
+        detailTable(["Nap", "Parcel alapján", "Colli alapján"], body2, "kpi-detail-rows-forecast");
     }
     return "";
   }
@@ -2198,7 +2198,7 @@
   }
 
   function fillTrackingDetail(host, group) {
-    host.innerHTML = '<button class="kpi-detail-close" aria-label="Close"><span class="fi fi-x" aria-hidden="true"></span></button>' +
+    host.innerHTML = '<button class="kpi-detail-close" aria-label="Bezárás"><span class="fi fi-x" aria-hidden="true"></span></button>' +
       '<div class="kpi-detail-body">' + trackingGroupDetailHtml(group) + '</div>';
   }
 
@@ -2434,7 +2434,7 @@
     // Update composition bar segments, unit selector and rows in-place (no rebuild needed).
     var comp = payload.status_composition || {};
     var compKeys = ["felveve", "ertesito", "megerkezett", "szemles"];
-    var compLabels = { felveve: "Transfer", ertesito: "NOA", megerkezett: "ATA", szemles: "Inspection" };
+    var compLabels = { felveve: "Felvéve", ertesito: "NOA", megerkezett: "ATA", szemles: "Szemlés" };
     var compTotal = compKeys.reduce(function (s, k) { return s + Math.max(0, asNumber(comp[k])); }, 0);
     var compBar = summary.querySelector(".kpi-tracking-comp-bar");
     var compRows = summary.querySelector(".kpi-tracking-comp-rows");
@@ -2505,7 +2505,7 @@
       }
       var pctSmall = capCard.querySelector(".kpi-capacity-pct-label");
       if (pctSmall) {
-        var pctSmallTxt = pct.toFixed(1) + "% capacity";
+        var pctSmallTxt = pct.toFixed(1) + "% kapacitás";
         if (pctSmall.textContent !== pctSmallTxt) pctSmall.textContent = pctSmallTxt;
       }
     }
@@ -2636,28 +2636,28 @@
     trackingCardSeq = 0;
 
     summary.innerHTML = [
-      trackingGroup("Warehouse", "warehouse", "warehouse", [
+      trackingGroup("Raktár", "warehouse", "warehouse", [
         saturationCard(saturation, capacity),
         capacityProgressBar(saturation, capacity, asNumber(payload.active_warehouse_items))
       ]),
-      trackingGroup("12h operations", "operations", "operations", [
-        trackingCard("To transfer (NOA + ATA)", payload.to_transfer_12h_kg, "transfer", "kg"),
-        trackingCard("To release (releasable)", payload.to_release_12h_kg, "release", "kg"),
-        trackingCard("ATA > 12h, not transferred", payload.ata_more_than_12h_not_transferred_kg, "late span-full", "kg")
+      trackingGroup("12 órás műveletek", "operations", "operations", [
+        trackingCard("Áttárolandó (NOA + ATA)", payload.to_transfer_12h_kg, "transfer", "kg"),
+        trackingCard("Kiadandó (kiadható)", payload.to_release_12h_kg, "release", "kg"),
+        trackingCard("ATA > 12 óra, nincs áttárolva", payload.ata_more_than_12h_not_transferred_kg, "late span-full", "kg")
       ]),
-      trackingGroup("Expected arrivals", "arrivals", "arrivals", [
-        trackingDatedCard("Based on colli expected arrivals", live.today.expected, "expected", "kg", live.todayLabel),
-        trackingDatedCard("Already arrived", live.today.arrived, "arrived", "kg", live.todayLabel),
-        trackingDatedCard("Already transferred", live.today.transferred, "transferred", "kg", live.todayLabel),
-        trackingDatedCard("Remaining expected", live.today.remaining, "remaining", "kg", live.todayLabel),
-        trackingPreviousSet(live.yesterdayLabel + " previous day", [
-          trackingPreviousCard("Expected arrivals", live.yesterday.expected, "expected", "kg", live.yesterdayLabel),
-          trackingPreviousCard("Already arrived", live.yesterday.arrived, "arrived", "kg", live.yesterdayLabel),
-          trackingPreviousCard("Already transferred", live.yesterday.transferred, "transferred", "kg", live.yesterdayLabel),
-          trackingPreviousCard("Remaining expected", live.yesterday.remaining, "remaining", "kg", live.yesterdayLabel)
+      trackingGroup("Várható beérkezők", "arrivals", "arrivals", [
+        trackingDatedCard("Várható beérkezők (colli alapján)", live.today.expected, "expected", "kg", live.todayLabel),
+        trackingDatedCard("Már megérkezett", live.today.arrived, "arrived", "kg", live.todayLabel),
+        trackingDatedCard("Már áttárolva", live.today.transferred, "transferred", "kg", live.todayLabel),
+        trackingDatedCard("Még várható", live.today.remaining, "remaining", "kg", live.todayLabel),
+        trackingPreviousSet(live.yesterdayLabel + " előző nap", [
+          trackingPreviousCard("Várható beérkezők", live.yesterday.expected, "expected", "kg", live.yesterdayLabel),
+          trackingPreviousCard("Már megérkezett", live.yesterday.arrived, "arrived", "kg", live.yesterdayLabel),
+          trackingPreviousCard("Már áttárolva", live.yesterday.transferred, "transferred", "kg", live.yesterdayLabel),
+          trackingPreviousCard("Még várható", live.yesterday.remaining, "remaining", "kg", live.yesterdayLabel)
         ])
       ]),
-      trackingGroup("Unit ratios", "forecast", "forecast", [
+      trackingGroup("Egységarányok", "forecast", "forecast", [
         trackingCompositionDiagram(payload.status_composition, payload),
         trackingCard("Kg / parcel", payload.kg_per_parcel, "unit ratio-big kg-parcel", "unit"),
         trackingCard("Kg / colli", payload.kg_per_colli, "unit ratio-big kg-colli", "unit"),

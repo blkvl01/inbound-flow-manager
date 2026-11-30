@@ -44,7 +44,7 @@
     if (window.__clearKpiHosts) window.__clearKpiHosts(bandsHostIds);
   };
 
-  var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var DAY_NAMES = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
 
   function esc(v) {
     return String(v == null ? "" : v)
@@ -320,12 +320,12 @@
     var next = document.querySelector('[data-band-day="next"]');
     var day = currentDay();
     if (label) {
-      label.innerHTML = day.is_today ? '<b>Today</b>' : '<b class="is-history">Previous</b>';
+      label.innerHTML = day.is_today ? '<b>Ma</b>' : '<b class="is-history">Előző</b>';
     }
     if (select) {
       var options = list.map(function (item, i) {
-        var text = dateLabel(item.date) || item.date || ("Day " + (i + 1));
-        if (item.is_today) text += " / Today";
+        var text = dateLabel(item.date) || item.date || ((i + 1) + ". nap");
+        if (item.is_today) text += " / Ma";
         return '<option value="' + i + '">' + esc(text) + '</option>';
       }).join("");
       if (select.innerHTML !== options) select.innerHTML = options;
@@ -456,8 +456,8 @@
     sums.full_outbound_colli = fullSums.outbound_colli;
     sums.full_outbound_parcel = fullSums.outbound_parcel;
     sums.scope_label = usingSelection
-      ? (selectedHours.length ? selectedHours.map(hourTickLabel).join(", ") : "No selected hour")
-      : "Full band";
+      ? (selectedHours.length ? selectedHours.map(hourTickLabel).join(", ") : "Nincs kiválasztott óra")
+      : "Teljes sáv";
     return sums;
   }
 
@@ -605,7 +605,7 @@
         '<span class="kpi-bands-band-chip">' + esc(h.parent_label) + '</span>' +
         '<span class="kpi-bands-bars">' + bars + '</span>' +
         '<span class="kpi-bands-col-label">' + esc(hourTickLabel(h)) +
-        (h.current ? '<i class="kpi-bands-col-now">Now</i>' : "") + '</span>' +
+        (h.current ? '<i class="kpi-bands-col-now">Most</i>' : "") + '</span>' +
         '</button>';
     }).join("");
     var segs = segmentRanges.map(function (seg) {
@@ -640,7 +640,7 @@
       var share = pct(total(d), dayWeight);
       var dShift = d.shift || ((d.start >= 8 && d.start < 20) ? "day" : "night");
       var shiftChip = '<span class="kpi-bands-shift-chip is-' + dShift + '">' +
-        (dShift === "day" ? "Day" : "Night") + '</span>';
+        (dShift === "day" ? "Nappal" : "Éjszaka") + '</span>';
       return '<div class="kpi-bands-card' +
         (d.current ? " is-current" : "") +
         (d.active ? "" : " is-future") +
@@ -648,7 +648,7 @@
         (d.is_muted ? " is-muted" : "") +
         " is-" + dShift +
         '" data-band-key="' + esc(d.key) + '" role="button" tabindex="0"' +
-        ' title="Select this band" style="--band-card-i:' + i + '">' +
+        ' title="Sáv kiválasztása" style="--band-card-i:' + i + '">' +
         '<div class="kpi-bands-card-head">' +
           '<span class="kpi-bands-card-range">' + esc(d.label) + '</span>' +
           shiftChip +
@@ -656,15 +656,15 @@
         rowHtml("inbound", "Inbound", inV, maxVal) +
         rowHtml("outbound", "Outbound", outV, maxVal) +
         '<div class="kpi-bands-card-foot">' +
-          '<span class="kpi-bands-share">' + Math.round(share) + '% of day</span>' +
-          (d.current ? '<span class="kpi-bands-card-now">Now</span>' : "") +
+          '<span class="kpi-bands-share">' + Math.round(share) + '% a napból</span>' +
+          (d.current ? '<span class="kpi-bands-card-now">Most</span>' : "") +
         '</div>' +
         '</div>';
     }).join("");
   }
 
   function summaryHtml(info) {
-    var scope = hasSelection() ? selectionCount() + " selected hour" + (selectionCount() > 1 ? "s" : "") : "All bands";
+    var scope = hasSelection() ? selectionCount() + " kiválasztott óra" : "Minden sáv";
     function valueHtml(value, cls) {
       return '<span class="kpi-bands-value' + (cls ? " " + cls : "") + '">' +
         '<b class="kpi-bands-cu" data-cu="' + value + '">' + esc(fmtValueOnly(value)) + '</b>' +
@@ -693,8 +693,8 @@
     return '' +
       totalChip("in", "Inbound", info.inbound) +
       totalChip("out", "Outbound", info.outbound) +
-      groupCard("peak", "Peak", info.peakIn, info.peakOut) +
-      groupCard("quiet", "Quietest", info.lowIn, info.lowOut);
+      groupCard("peak", "Csúcs", info.peakIn, info.peakOut) +
+      groupCard("quiet", "Legcsendesebb", info.lowIn, info.lowOut);
   }
 
   // animate: true = opening grow from 0; false = selection (bars snap, detail rows
@@ -900,7 +900,7 @@
     updateDayNav();
     if (!hours.length || !bands.length) {
       sumHost.innerHTML = "";
-      chartHost.innerHTML = '<div class="kpi-bands-empty">No time-band data available.</div>';
+      chartHost.innerHTML = '<div class="kpi-bands-empty">Nincs idősáv-adat.</div>';
       gridHost.innerHTML = "";
       section.classList.add("is-revealed");
       return;
@@ -919,8 +919,8 @@
     var info = summaryTotals(details);
 
     if (subEl) {
-      subEl.textContent = "Hourly chart with 4-hour band cards / " +
-        dateLabel(day.date) + (day.is_today ? " / Today marker active" : " / Historical view");
+      subEl.textContent = "Óránkénti diagram 4 órás sávkártyákkal / " +
+        dateLabel(day.date) + (day.is_today ? " / Mai jelölő aktív" : " / Korábbi nap");
     }
     var refocus = focusKeyIn([chartHost, gridHost]);
     sumHost.innerHTML = summaryHtml(info);

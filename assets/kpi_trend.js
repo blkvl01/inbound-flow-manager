@@ -31,13 +31,13 @@
     268, 184, 58, 320, 230, 116, 18, 288, 156, 340, 205, 52
   ];
   var BREAKDOWNS = [
-    { id: "lmp", label: "LMP" },
-    { id: "country", label: "Countries" },
-    { id: "prefix", label: "Prefix" }
+    { id: "lmp", label: "LMP", en: "LMP" },
+    { id: "country", label: "Országok", en: "Countries" },
+    { id: "prefix", label: "Prefix", en: "Prefix" }
   ];
   var MODES = [
-    { id: "week", label: "Week" },
-    { id: "day", label: "Day" }
+    { id: "week", label: "Hét" },
+    { id: "day", label: "Nap" }
   ];
   var COUNTRY_NAMES = {
     AT: "Austria", CZ: "Czech Republic", HU: "Hungary", SI: "Slovenia",
@@ -45,6 +45,13 @@
     PL: "Poland", DE: "Germany", RS: "Serbia", BG: "Bulgaria",
     GR: "Greece", IT: "Italy", FR: "France", NL: "Netherlands",
     "Egyéb": "Other"
+  };
+  // Display (HU) names; COUNTRY_NAMES above stays English for the XLSX export payload.
+  var COUNTRY_NAMES_HU = {
+    AT: "Ausztria", CZ: "Csehország", HU: "Magyarország", SI: "Szlovénia",
+    SK: "Szlovákia", HR: "Horvátország", UA: "Ukrajna", RO: "Románia",
+    PL: "Lengyelország", DE: "Németország", RS: "Szerbia", BG: "Bulgária",
+    GR: "Görögország", IT: "Olaszország", FR: "Franciaország", NL: "Hollandia"
   };
   // Each country owns a base hue; its LMPs get distinct shades of it — the chart,
   // the chips, the table and the XLSX export all read these. BG = red per the brief;
@@ -172,9 +179,9 @@
     if (m) return m[1];
     return "Egyéb";
   }
-  function countryLabel(code) {
-    if (code === "EgyĂ©b" || code === "Egyéb") return "Other";
-    var name = COUNTRY_NAMES[code];
+  function countryLabel(code, en) {
+    if (code === "EgyĂ©b" || code === "Egyéb") return en ? "Other" : "Egyéb";
+    var name = (en ? COUNTRY_NAMES : COUNTRY_NAMES_HU)[code];
     return name && name !== code ? (code + " · " + name) : code;
   }
   function isoShift(iso, days) {
@@ -435,7 +442,7 @@
   function renderTitle() {
     var title = document.getElementById("kpi-trend-title");
     if (!title) return;
-    var modeLabel = state.mode === "day" ? "Daily" : "Weekly";
+    var modeLabel = state.mode === "day" ? "Napi" : "Heti";
     var bk = (BREAKDOWNS.filter(function (b) { return b.id === state.breakdown; })[0] || {}).label || "";
     title.textContent = modeLabel + " trend · " + bk;
   }
@@ -444,11 +451,11 @@
   function rangePresets() {
     var b = dayBounds();
     if (!b) return [];
-    var list = [{ id: "all", label: "Full range", from: null, to: null, cat: "all" }];
+    var list = [{ id: "all", label: "Teljes időszak", en: "Full range", from: null, to: null, cat: "all" }];
     [
-      { id: "d7", label: "Last 1 week", from: isoShift(b.max, -6), to: b.max, cat: "last" },
-      { id: "d14", label: "Last 2 weeks", from: isoShift(b.max, -13), to: b.max, cat: "last" },
-      { id: "d30", label: "Last 30 days", from: isoShift(b.max, -29), to: b.max, cat: "last" }
+      { id: "d7", label: "Utolsó 1 hét", en: "Last 1 week", from: isoShift(b.max, -6), to: b.max, cat: "last" },
+      { id: "d14", label: "Utolsó 2 hét", en: "Last 2 weeks", from: isoShift(b.max, -13), to: b.max, cat: "last" },
+      { id: "d30", label: "Utolsó 30 nap", en: "Last 30 days", from: isoShift(b.max, -29), to: b.max, cat: "last" }
     ].forEach(function (p) {
       if (rangeHasEveryDay(p.from, p.to)) list.push(p);
     });
@@ -466,15 +473,16 @@
     return (state.range.from || null) === (p.from || null) &&
            (state.range.to || null) === (p.to || null);
   }
-  function activeRangeLabel() {
+  // en=true: English label for the XLSX export payload; default: HU display label.
+  function activeRangeLabel(en) {
     var presets = rangePresets();
     for (var i = 0; i < presets.length; i++) {
-      if (presetActive(presets[i])) return presets[i].label;
+      if (presetActive(presets[i])) return en ? (presets[i].en || presets[i].label) : presets[i].label;
     }
     if (state.range.from || state.range.to) {
       return fmtDayLabel(state.range.from || "") + " - " + fmtDayLabel(state.range.to || "");
     }
-    return "Full range";
+    return en ? "Full range" : "Teljes időszak";
   }
   function renderRange() {
     var host = document.getElementById("kpi-trend-range");
@@ -492,17 +500,17 @@
       .map(function (c) { return '<div class="kpi-trend-rgroup is-' + c + '">' + groups[c].map(chipFor).join("") + '</div>'; })
       .join('<span class="kpi-trend-rsep" aria-hidden="true"></span>');
     host.innerHTML =
-      '<div class="kpi-trend-range-label">Inspected period</div>' +
+      '<div class="kpi-trend-range-label">Vizsgált időszak</div>' +
       '<div class="kpi-trend-range-row">' +
         '<div class="kpi-trend-rchips">' + chips + '</div>' +
         '<div class="kpi-trend-dates">' +
-          '<span class="kpi-date-box"><input class="kpi-trend-date' + (state.range.from ? '' : ' is-empty') + '" type="date" data-trend-action="range-from" aria-label="From" ' +
+          '<span class="kpi-date-box"><input class="kpi-trend-date' + (state.range.from ? '' : ' is-empty') + '" type="date" data-trend-action="range-from" aria-label="Ettől" ' +
             'min="' + b.min + '" max="' + b.max + '" value="' + (state.range.from || "") + '">' +
-            '<span class="kpi-date-ph" aria-hidden="true">From</span></span>' +
+            '<span class="kpi-date-ph" aria-hidden="true">Ettől</span></span>' +
           '<span class="kpi-trend-date-sep">–</span>' +
-          '<span class="kpi-date-box"><input class="kpi-trend-date' + (state.range.to ? '' : ' is-empty') + '" type="date" data-trend-action="range-to" aria-label="To" ' +
+          '<span class="kpi-date-box"><input class="kpi-trend-date' + (state.range.to ? '' : ' is-empty') + '" type="date" data-trend-action="range-to" aria-label="Eddig" ' +
             'min="' + b.min + '" max="' + b.max + '" value="' + (state.range.to || "") + '">' +
-            '<span class="kpi-date-ph" aria-hidden="true">To</span></span>' +
+            '<span class="kpi-date-ph" aria-hidden="true">Eddig</span></span>' +
         '</div>' +
       '</div>';
   }
@@ -522,19 +530,19 @@
     var head =
       '<div class="kpi-trend-filter-head">' +
         '<div class="kpi-trend-filter-meta">' + visible.filter(function (name) { return selected.indexOf(name) >= 0; }).length +
-          ' / ' + all.length + ' series</div>' +
+          ' / ' + all.length + ' sorozat</div>' +
         '<div class="kpi-trend-filter-actions">' +
-          '<button class="kpi-trend-mini" data-trend-action="select-all">All</button>' +
-          '<button class="kpi-trend-mini" data-trend-action="clear-all">None</button>' +
+          '<button class="kpi-trend-mini" data-trend-action="select-all">Mind</button>' +
+          '<button class="kpi-trend-mini" data-trend-action="clear-all">Egyik sem</button>' +
         '</div>' +
       '</div>';
     var q = state.search[bk] || "";
     var searchHtml = withSearch
       ? '<div class="kpi-trend-search-wrap' + (q ? " has-value" : "") + '">' +
-          '<input class="kpi-trend-search" type="text" placeholder="Search..." value="' +
+          '<input class="kpi-trend-search" type="text" placeholder="Keresés..." value="' +
             esc(q) + '" data-trend-action="search">' +
           '<button class="kpi-trend-search-clear" type="button" data-trend-action="search-clear" ' +
-            'tabindex="-1" aria-label="Clear search" title="Clear search"></button>' +
+            'tabindex="-1" aria-label="Keresés törlése" title="Keresés törlése"></button>' +
         '</div>'
       : '';
     var chips = visible.length
@@ -545,20 +553,21 @@
             (colors[name] || "#94a3b8") + ';--chip-rgb:' + hexRgb(colors[name] || "#94a3b8") + '"><span class="kpi-trend-chip-dot"></span>' +
             '<span class="kpi-trend-chip-l">' + esc(dispName(name)) + '</span></button>';
         }).join("")
-      : '<div class="kpi-trend-empty-chip">No matches</div>';
+      : '<div class="kpi-trend-empty-chip">Nincs találat</div>';
     host.innerHTML = head + searchHtml +
       '<div class="kpi-trend-chipslider">' +
-        '<button type="button" class="kpi-trend-slide-btn is-prev" data-trend-action="chip-scroll" data-dir="-1" tabindex="-1" aria-label="Scroll series left"><span class="fi fi-chev-left" aria-hidden="true"></span></button>' +
+        '<button type="button" class="kpi-trend-slide-btn is-prev" data-trend-action="chip-scroll" data-dir="-1" tabindex="-1" aria-label="Görgetés balra"><span class="fi fi-chev-left" aria-hidden="true"></span></button>' +
         '<div class="kpi-trend-chiprow">' + chips + '</div>' +
-        '<button type="button" class="kpi-trend-slide-btn is-next" data-trend-action="chip-scroll" data-dir="1" tabindex="-1" aria-label="Scroll series right"><span class="fi fi-chev-right" aria-hidden="true"></span></button>' +
+        '<button type="button" class="kpi-trend-slide-btn is-next" data-trend-action="chip-scroll" data-dir="1" tabindex="-1" aria-label="Görgetés jobbra"><span class="fi fi-chev-right" aria-hidden="true"></span></button>' +
       '</div>';
   }
 
   function buildExportPayload(payload) {
     var colors = colorMap(state.breakdown);
-    var dispName = function (n) { return state.breakdown === "country" ? countryLabel(n) : n; };
+    // Export payload stays English (server-side contract); the UI uses the HU labels.
+    var dispName = function (n) { return state.breakdown === "country" ? countryLabel(n, true) : n; };
     var modeLabel = state.mode === "day" ? "Daily" : "Weekly";
-    var bk = (BREAKDOWNS.filter(function (b) { return b.id === state.breakdown; })[0] || {}).label || state.breakdown;
+    var bk = (BREAKDOWNS.filter(function (b) { return b.id === state.breakdown; })[0] || {}).en || state.breakdown;
     var columns = payload.cols.map(function (col) {
       return { id: col, label: dispName(col), color: colors[col] || "#94a3b8" };
     });
@@ -578,7 +587,7 @@
       modeLabel: modeLabel,
       breakdown: state.breakdown,
       breakdownLabel: bk,
-      rangeLabel: activeRangeLabel(),
+      rangeLabel: activeRangeLabel(true),
       unit: "kg",
       generatedAt: localExportTimestamp(),
       columns: columns,
@@ -604,8 +613,9 @@
     }
     var exportPayload = buildExportPayload(payload);
     lastExportPayload = exportPayload;
-    var firstHead = state.mode === "day" ? "Day" : "Week";
-    var rangeText = exportPayload.rangeLabel + " · " + exportPayload.modeLabel + " · " + exportPayload.breakdownLabel;
+    var firstHead = state.mode === "day" ? "Nap" : "Hét";
+    var bkHu = (BREAKDOWNS.filter(function (b) { return b.id === state.breakdown; })[0] || {}).label || state.breakdown;
+    var rangeText = activeRangeLabel() + " · " + (state.mode === "day" ? "Napi" : "Heti") + " · " + bkHu;
     var rowCount = exportPayload.rows.length;
     var colCount = exportPayload.columns.length;
     var headerCells = exportPayload.columns.map(function (col) {
@@ -655,19 +665,19 @@
         '<button class="kpi-trend-table-toggle" data-trend-action="toggle-table" type="button" aria-expanded="' +
           (state.tableOpen ? "true" : "false") + '">' +
           '<span class="kpi-trend-toggle-icon"></span>' +
-          '<span><span class="kpi-trend-data-kicker">Table · current view</span>' +
+          '<span><span class="kpi-trend-data-kicker">Táblázat · aktuális nézet</span>' +
           '<strong>' + esc(rangeText) + '</strong></span>' +
         '</button>' +
         '<div class="kpi-trend-table-actions">' +
-          '<span class="kpi-trend-table-count">' + esc(rowCount + " rows · " + colCount + " columns") + '</span>' +
+          '<span class="kpi-trend-table-count">' + esc(rowCount + " sor · " + colCount + " oszlop") + '</span>' +
           '<button class="kpi-trend-export" data-trend-action="export-xlsx" type="button">XLSX export</button>' +
         '</div>' +
       '</div>' +
       '<div class="kpi-trend-table-wrap' + (_tableSwap && state.tableOpen ? " kpi-trend-table-swap" : "") +
         '"><table class="kpi-trend-data-table">' +
-        '<thead><tr><th>' + esc(firstHead) + '</th>' + headerCells + '<th>Total</th></tr></thead>' +
+        '<thead><tr><th>' + esc(firstHead) + '</th>' + headerCells + '<th>Összesen</th></tr></thead>' +
         '<tbody>' + bodyRows + '</tbody>' +
-        '<tfoot><tr><th>Total</th>' + totals +
+        '<tfoot><tr><th>Összesen</th>' + totals +
         '<td class="num total">' + esc(fmtKg(exportPayload.total)) + '</td></tr></tfoot>' +
       '</table></div>' +
       '</div>';
@@ -713,7 +723,7 @@
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (txt) {
-          var msg = "Export failed";
+          var msg = "Export hiba";
           try {
             var parsed = JSON.parse(txt);
             if (parsed && parsed.error) msg = parsed.error;
@@ -819,7 +829,7 @@
     if (!host) return;
     if (!payload.cols.length || !payload.rows.length) {
       host.innerHTML = '<div class="kpi-trend-chart-empty">' +
-        (data ? "No data for the selected filters" : "Loading trend...") + '</div>';
+        (data ? "Nincs adat a kiválasztott szűrőkre" : "Trend betöltése...") + '</div>';
       return;
     }
     var exitClones = effect && effect.type === "filter" ? captureExitSeries(host, effect.removed) : [];
@@ -1366,7 +1376,7 @@
             '<i style="background:' + it.color + '"></i>' +
             '<span class="kpi-trend-tip-t">' + esc(dispName(it.name)) + '</span></span>' +
             '<b>' + esc(fmtKg(it.value)) + '</b></div>';
-        }).join("") : '<div class="kpi-trend-tip-row"><span class="kpi-trend-tip-l">No data</span></div>');
+        }).join("") : '<div class="kpi-trend-tip-row"><span class="kpi-trend-tip-l">Nincs adat</span></div>');
       var leftPct = cx / SVG_W * 100;
       tip.style.left = leftPct + "%";
       tip.classList.toggle("flip", leftPct > 60);

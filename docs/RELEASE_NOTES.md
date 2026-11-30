@@ -1,4 +1,16 @@
-# Inbound Flow Manager – v0.1.19
+# Inbound Flow Manager – v0.1.20
+
+Döntött audit-tételek: egységes kiadható-számláló, Betárolva-takarítás, magyar KPI.
+
+- A kártya „X/Y kiadható” számlálója ugyanabból az E_COMM N oszlopból
+  számol, mint a „Rakodás tételei” zöld sorai, így a kettő nem tér el.
+- A Betárolva-jelölés 30 nap után törlődik, ha az AWB már nincs az élő
+  adatban. A közös fájlt a program csak változáskor olvassa újra.
+- Régi E_COMM mentésnél „E_COMM utolsó mentés: N perce” felirat jelenik meg
+  „nem olvasható” helyett. A küszöb a config.json-ban állítható (alap 60 perc).
+- A KPI oldal feliratai magyarul.
+
+## Előző kiadás: v0.1.19
 
 Audit-javítások: biztonságosabb közös állapot, pontosabb adatolvasás.
 

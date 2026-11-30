@@ -53,9 +53,14 @@
     ata_noa: "ATA-NOA", noa_transfer: "NOA-Transfer", transfer_customs: "Transfer-Customs",
     customs: "Customs Clearance", outbound: "Outbound"
   };
+  // Display (HU) stage labels; STAGE_SHORT above stays English for the XLSX export payload.
+  var STAGE_SHORT_HU = {
+    ata_noa: "ATA-NOA", noa_transfer: "NOA-Áttárolás", transfer_customs: "Áttárolás-Vámkezelés",
+    customs: "Vámkezelés", outbound: "Outbound"
+  };
   var STAGE_ROUTES = {
-    ata_noa: "ATA – NOA", noa_transfer: "NOA – Transfer", transfer_customs: "Transfer – Customs",
-    customs: "Customs start – end", outbound: "Customs – Departure"
+    ata_noa: "ATA – NOA", noa_transfer: "NOA – Áttárolás", transfer_customs: "Áttárolás – Vámkezelés",
+    customs: "Vámkezelés kezdete – vége", outbound: "Vámkezelés – Indulás"
   };
   var COUNTRY_NAMES = {
     DE: "Germany", FR: "France", NL: "Netherlands", BE: "Belgium", PL: "Poland",
@@ -63,6 +68,14 @@
     GB: "United Kingdom", SK: "Slovakia", RO: "Romania", SE: "Sweden", DK: "Denmark",
     PT: "Portugal", HR: "Croatia", SI: "Slovenia", BG: "Bulgaria", GR: "Greece",
     LT: "Lithuania", LV: "Latvia", EE: "Estonia", FI: "Finland", UA: "Ukraine", RS: "Serbia"
+  };
+  // Display (HU) names; COUNTRY_NAMES above stays English for the XLSX export payload.
+  var COUNTRY_NAMES_HU = {
+    DE: "Németország", FR: "Franciaország", NL: "Hollandia", BE: "Belgium", PL: "Lengyelország",
+    ES: "Spanyolország", IT: "Olaszország", CZ: "Csehország", AT: "Ausztria", HU: "Magyarország",
+    GB: "Egyesült Királyság", SK: "Szlovákia", RO: "Románia", SE: "Svédország", DK: "Dánia",
+    PT: "Portugália", HR: "Horvátország", SI: "Szlovénia", BG: "Bulgária", GR: "Görögország",
+    LT: "Litvánia", LV: "Lettország", EE: "Észtország", FI: "Finnország", UA: "Ukrajna", RS: "Szerbia"
   };
 
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -114,11 +127,12 @@
     var s = payload && payload.suspects;
     return (s && typeof s === "object") ? s : { total: 0, shown: 0, field_total: 0, items: [] };
   }
-  function scopeLabel(sc) {
-    if (sc === "ALL") return "All countries";
-    if (sc === "Egyéb") return "Other";
+  // en=true: English label for the XLSX export payload; default: HU display label.
+  function scopeLabel(sc, en) {
+    if (sc === "ALL") return en ? "All countries" : "Minden ország";
+    if (sc === "Egyéb") return en ? "Other" : "Egyéb";
     if (payload && payload.day && (sc in payload.day) && lmps().indexOf(sc) >= 0) return sc;
-    var nm = COUNTRY_NAMES[sc];
+    var nm = (en ? COUNTRY_NAMES : COUNTRY_NAMES_HU)[sc];
     return nm ? (sc + " · " + nm) : sc;
   }
   function qualitySuffix() {
@@ -127,12 +141,12 @@
     if (!asNum(q.total_rows)) return "";
     if (fixed || blocked || flagged) {
       var parts = [];
-      if (fixed) parts.push(fixed + " date fixes");
-      if (flagged) parts.push(flagged + " flagged");
-      if (blocked) parts.push(blocked + " blocked gaps");
-      return " · Date guard: " + parts.join(", ");
+      if (fixed) parts.push(fixed + " dátumjavítás");
+      if (flagged) parts.push(flagged + " kiszűrt");
+      if (blocked) parts.push(blocked + " blokkolt időköz");
+      return " · Dátumellenőrzés: " + parts.join(", ");
     }
-    return checked ? (" · Date guard: checked " + checked) : " · Date guard: clean";
+    return checked ? (" · Dátumellenőrzés: " + checked + " ellenőrizve") : " · Dátumellenőrzés: rendben";
   }
   function stageColor(key) { return STAGE_COLORS[key] || "148,163,184"; }
   function stageThemeStyle(key) {
@@ -146,9 +160,10 @@
     var p = pairs[key] || [stageColor(key), stageColor(key)];
     return "--card-a-rgb:" + p[0] + ";--card-b-rgb:" + p[1] + ";--seg-rgb:" + stageColor(key);
   }
-  function stageDisplayLabel(stage) { if (!stage) return ""; return STAGE_SHORT[stage.key] || stage.label || stage.key || ""; }
+  function stageDisplayLabel(stage) { if (!stage) return ""; return STAGE_SHORT_HU[stage.key] || stage.label || stage.key || ""; }
+  function stageExportLabel(stage) { if (!stage) return ""; return STAGE_SHORT[stage.key] || stage.label || stage.key || ""; }
   function stageRoute(key) { return STAGE_ROUTES[key] || ""; }
-  function stageLegendLabel(stage) { return "AVG / " + stageDisplayLabel(stage); }
+  function stageLegendLabel(stage) { return "Átl. / " + stageDisplayLabel(stage); }
   function stageByKey(key) { var l = stages(); for (var i = 0; i < l.length; i++) if (l[i].key === key) return l[i]; return null; }
   function activeStages() { var hit = focusedStage ? stageByKey(focusedStage) : null; return hit ? [hit] : stages(); }
 
@@ -312,7 +327,7 @@
     if (!fl.length) return "—";
     var a = fl[0], b = fl[fl.length - 1];
     if (fl.length === 1) return mode === "day" ? fmtDate(a.d0) : (a.key + " · " + fmtDate(a.d0) + " – " + fmtDate(a.d1));
-    if (rangeIsFull() && selectedKey == null) return "Full range · " + fl.length + (mode === "day" ? " days" : " weeks");
+    if (rangeIsFull() && selectedKey == null) return "Teljes időszak · " + fl.length + (mode === "day" ? " nap" : " hét");
     return (mode === "day" ? fmtDate(a.d0) : a.key) + " – " + (mode === "day" ? fmtDate(b.d1 || b.d0) : b.key) + "  (" + fl.length + ")";
   }
 
@@ -335,13 +350,13 @@
     var ch = document.getElementById("kpi-temu-compare");
     if (ch) {
       var chtml = '<button type="button" class="kpi-temu-tg-btn kpi-temu-cmp-btn' + (compare ? " is-active" : "") +
-        '" data-temu-action="toggle-compare" aria-pressed="' + compare + '"><span class="kpi-temu-cmp-ico"><span class="fi fi-swap" aria-hidden="true"></span></span> Compare</button>';
+        '" data-temu-action="toggle-compare" aria-pressed="' + compare + '"><span class="kpi-temu-cmp-ico"><span class="fi fi-swap" aria-hidden="true"></span></span> Összevetés</button>';
       if (ch.innerHTML !== chtml) ch.innerHTML = chtml;
     }
-    renderToggle(document.getElementById("kpi-temu-view"), "data-temu-view", mode, [["day", "Day"], ["week", "Week"]]);
+    renderToggle(document.getElementById("kpi-temu-view"), "data-temu-view", mode, [["day", "Nap"], ["week", "Hét"]]);
     var fhost = document.getElementById("kpi-temu-filter");
     if (fhost) {
-      var countryChips = chipHtml("ALL", "All countries", null) + orderedCountries().map(function (c) { return chipHtml(c, scopeLabel(c), countryRgb(c)); }).join("");
+      var countryChips = chipHtml("ALL", "Minden ország", null) + orderedCountries().map(function (c) { return chipHtml(c, scopeLabel(c), countryRgb(c)); }).join("");
       var lmpList = lmps(), lmpRow = "";
       // LMP list: a single fade-edged, horizontally scrollable strip (no label, no wrap).
       if (lmpList.length) lmpRow = '<div class="kpi-temu-lmp-strip"><div class="kpi-temu-lmp-track">' +
@@ -364,10 +379,10 @@
         '" value="' + esc(val) + '" min="' + esc(span.min) + '" max="' + esc(span.max) + '">' +
         '<span class="kpi-date-ph" aria-hidden="true">' + label + '</span></span>';
     }
-    return '<span class="kpi-temu-dates-cap">Range</span>' +
-      dateBox("from", "From", fromVal) +
+    return '<span class="kpi-temu-dates-cap">Időszak</span>' +
+      dateBox("from", "Ettől", fromVal) +
       '<span class="kpi-temu-date-sep">–</span>' +
-      dateBox("to", "To", toVal);
+      dateBox("to", "Eddig", toVal);
   }
   function renderDates() {
     var host = document.getElementById("kpi-temu-dates");
@@ -385,9 +400,9 @@
   }
   function presetDefs() {
     var n = periods().length;
-    var out = [{ id: "all", label: "Full range", cat: "all" }];
-    var sets = mode === "day" ? [[7, "Last 7 days"], [14, "Last 14 days"], [30, "Last 30 days"]]
-                              : [[4, "Last 4 weeks"], [8, "Last 8 weeks"], [12, "Last 12 weeks"]];
+    var out = [{ id: "all", label: "Teljes időszak", cat: "all" }];
+    var sets = mode === "day" ? [[7, "Utolsó 7 nap"], [14, "Utolsó 14 nap"], [30, "Utolsó 30 nap"]]
+                              : [[4, "Utolsó 4 hét"], [8, "Utolsó 8 hét"], [12, "Utolsó 12 hét"]];
     sets.forEach(function (p) { if (n >= p[0] && hasCompleteTrailingWindow(p[0])) out.push({ id: "last" + p[0], n: p[0], label: p[1], cat: "last" }); });
     return out.concat(weekPresets());   // individual WXX shortcuts (mirrors the Volume trend)
   }
@@ -427,7 +442,7 @@
     var groupHtml = order.map(function (c) {
       return '<div class="kpi-temu-rgroup is-' + c + '">' + groups[c].map(chipFor).join("") + '</div>';
     }).join('<span class="kpi-temu-rsep" aria-hidden="true"></span>');
-    var html = '<div class="kpi-temu-range-label">Inspected period</div>' +
+    var html = '<div class="kpi-temu-range-label">Vizsgált időszak</div>' +
       '<div class="kpi-temu-range-row">' + groupHtml + '</div>';
     if (host.innerHTML !== html) host.innerHTML = html;
   }
@@ -450,7 +465,7 @@
   function deltaHtml(cur, prevV) {
     if (prevV == null) {
       var pl = prevList();
-      return '<div class="kpi-temu-delta is-none"><span class="kpi-temu-delta-base">no previous period</span></div>';
+      return '<div class="kpi-temu-delta is-none"><span class="kpi-temu-delta-base">nincs előző időszak</span></div>';
     }
     var diff = cur - prevV;
     var dir = diff < -0.0001 ? "down" : (diff > 0.0001 ? "up" : "flat");
@@ -458,7 +473,7 @@
     var arrow = '<span class="fi fi-' + (dir === "down" ? "arrow-down" : (dir === "up" ? "arrow-up" : "minus")) + '" aria-hidden="true"></span>';
     var pct = prevV ? (diff / prevV * 100) : 0;
     var n = closedPeriods(cardList()).length || cardList().length;
-    var base = "vs previous " + n + " " + (mode === "day" ? (n > 1 ? "days" : "day") : (n > 1 ? "weeks" : "week"));
+    var base = "előző " + n + " " + (mode === "day" ? "naphoz" : "héthez") + " képest";
     return '<div class="kpi-temu-delta ' + good + '"><span class="kpi-temu-delta-main"><i>' + arrow + '</i>' + esc(fmtDurSigned(diff)) +
       ' <small>(' + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(0) + '%)</small></span><span class="kpi-temu-delta-base">' + esc(base) + '</span></div>';
   }
@@ -496,7 +511,7 @@
       '<span class="kpi-temu-stage-card-name">' + esc(stageDisplayLabel(s)) + '</span>' +
       '<span class="kpi-temu-stage-card-route">' + esc(stageRoute(s.key)) + '</span>' +
       '<b class="kpi-temu-cu kpi-temu-stage-card-val kpi-temu-dur-split" data-cu="' + v.toFixed(4) + '">' + fmtDurHtml(v) + '</b>' +
-      '<span class="kpi-temu-stage-card-share">' + share.toFixed(0) + '% of total</span></button>';
+      '<span class="kpi-temu-stage-card-share">' + share.toFixed(0) + '% az összesből</span></button>';
   }
   function renderSummary() {
     var host = document.getElementById("kpi-temu-summary");
@@ -504,8 +519,8 @@
     var m = summaryModel();
     if (!m.fl.length) { host.innerHTML = ""; return; }
     var fs = focusedStage ? stageByKey(focusedStage) : null;
-    var headLabel = fs ? ("Avg " + stageDisplayLabel(fs)) : "Avg total lead time";
-    var headUnit = focusSpanText() + (fs ? " · focused stage" : " · ATA-OUTBOUND");
+    var headLabel = fs ? ("Átl. " + stageDisplayLabel(fs)) : "Átl. teljes átfutási idő";
+    var headUnit = focusSpanText() + (fs ? " · kiemelt szakasz" : " · ATA-OUTBOUND");
     var headTheme = fs ? (' style="' + stageThemeStyle(fs.key) + '"') : "";
     var stageCards = stages().map(function (s) { return stageCardHtml(s, m.fl, m.agg); }).join("");
     host.innerHTML =
@@ -515,7 +530,7 @@
           '<b class="kpi-temu-cu kpi-temu-headline-val kpi-temu-dur-split" data-cu="' + m.cur.toFixed(4) + '">' + fmtDurHtml(m.cur) + '</b>' +
           '<span class="kpi-temu-headline-unit">' + esc(headUnit) + '</span>' +
         '</div>' +
-        peakCardHtml("is-fast", "Fastest period", m.fast) + peakCardHtml("is-slow", "Slowest period", m.slow) +
+        peakCardHtml("is-fast", "Leggyorsabb időszak", m.fast) + peakCardHtml("is-slow", "Leglassabb időszak", m.slow) +
       '</div>' +
       '<div class="kpi-temu-stage-cards">' + stageCards + '</div>';
   }
@@ -534,8 +549,8 @@
       if (fs) hc.setAttribute("style", stageThemeStyle(fs.key));
       else hc.removeAttribute("style");
     }
-    if (hl) hl.textContent = fs ? ("Avg " + stageDisplayLabel(fs)) : "Avg total lead time";
-    if (hu) hu.textContent = focusSpanText() + (fs ? " · focused stage" : " · ATA-OUTBOUND");
+    if (hl) hl.textContent = fs ? ("Átl. " + stageDisplayLabel(fs)) : "Átl. teljes átfutási idő";
+    if (hu) hu.textContent = focusSpanText() + (fs ? " · kiemelt szakasz" : " · ATA-OUTBOUND");
     if (hv) { hv.setAttribute("data-cu", m.cur.toFixed(4)); countUp(hv, m.cur, animate, 60); }
     // peaks (depend on metric → patch key/val/stage + focus-key)
     [["is-fast", m.fast], ["is-slow", m.slow]].forEach(function (pair) {
@@ -564,7 +579,7 @@
       var vEl = card.querySelector(".kpi-temu-stage-card-val");
       var shEl = card.querySelector(".kpi-temu-stage-card-share");
       if (vEl) { vEl.setAttribute("data-cu", v.toFixed(4)); countUp(vEl, v, animate, 90 + i * 50); }
-      if (shEl) shEl.textContent = share.toFixed(0) + "% of total";
+      if (shEl) shEl.textContent = share.toFixed(0) + "% az összesből";
       var on = focusedStage === s.key;
       card.classList.toggle("is-focused", on);
       card.setAttribute("aria-pressed", on);
@@ -608,12 +623,12 @@
       var today = !!p.is_today;
       return '<div class="kpi-temu-col' + (isFoc ? " is-focus" : "") + (isA ? " is-cmp-a" : "") + (isB ? " is-cmp-b" : "") +
         (muted ? " is-muted" : "") + (today ? " is-today" : "") + '" role="button" tabindex="0" data-temu-i="' + i +
-        '" data-temu-key="' + esc(p.period_key) + '" style="--col-i:' + i + '" title="' + esc(p.key + " · " + p.count + " shipments · " + fmtDur(total)) + '">' +
+        '" data-temu-key="' + esc(p.period_key) + '" style="--col-i:' + i + '" title="' + esc(p.key + " · " + p.count + " szállítmány · " + fmtDur(total)) + '">' +
         (isA && p.period_key === aStart ? '<span class="kpi-temu-cmp-tag a">A</span>' : '') + (isB && p.period_key === bStart ? '<span class="kpi-temu-cmp-tag b">B</span>' : '') +
-        (today ? '<span class="kpi-temu-today-tag">Today</span>' : '') +
+        (today ? '<span class="kpi-temu-today-tag">Ma</span>' : '') +
         '<span class="kpi-temu-col-total' + (dense ? ' is-compact' : '') + '" data-cu="' + total.toFixed(4) + '">' + esc(dense ? fmtDurCompact(total) : fmtDur(total)) + '</span>' +
         '<span class="kpi-temu-bar-track"><span class="kpi-temu-bar" style="height:' + barPct.toFixed(3) + '%">' + segHtml + '</span></span>' +
-        '<span class="kpi-temu-col-label">' + esc(p.key) + '<i class="kpi-temu-col-count">' + esc(p.count) + ' pcs</i></span>' +
+        '<span class="kpi-temu-col-label">' + esc(p.key) + '<i class="kpi-temu-col-count">' + esc(p.count) + ' db</i></span>' +
         '</div>';
     }).join("");
     return '<div class="kpi-temu-chart-inner">' +
@@ -667,7 +682,7 @@
   }
   function cmpSpanText(rng) {
     var n = cmpRangePeriods(rng).length;
-    return n + " " + (mode === "day" ? (n === 1 ? "day" : "days") : (n === 1 ? "week" : "weeks"));
+    return n + " " + (mode === "day" ? "nap" : "hét");
   }
   function setCmp(target, fromKey, toKey) {
     var rng = { from: fromKey, to: toKey };
@@ -680,15 +695,15 @@
     if (!ps.length) {
       return '<button type="button" class="kpi-temu-cmp-slot is-' + tag + (active ? ' is-active' : '') + ' is-empty" data-temu-action="cmp-target-' + tag + '">' +
         '<span class="kpi-temu-cmp-slot-tag">' + tag.toUpperCase() + '</span>' +
-        '<span class="kpi-temu-cmp-slot-pick">' + (active ? 'Drag bars to set ' + tag.toUpperCase() : 'Select ' + tag.toUpperCase()) + '</span></button>';
+        '<span class="kpi-temu-cmp-slot-pick">' + (active ? 'Húzd az oszlopokon: ' + tag.toUpperCase() : 'Kiválasztás: ' + tag.toUpperCase()) + '</span></button>';
     }
     var agg = aggregate(ps);
     return '<button type="button" class="kpi-temu-cmp-slot is-' + tag + (active ? ' is-active' : '') + '" data-temu-action="cmp-target-' + tag + '">' +
       '<span class="kpi-temu-cmp-slot-tag">' + tag.toUpperCase() + '</span>' +
       '<span class="kpi-temu-cmp-slot-range">' + esc(cmpRangeLabel(rng)) + '</span>' +
       '<b class="kpi-temu-cmp-slot-val kpi-temu-dur-split">' + fmtDurHtml(agg.total) + '</b>' +
-      '<span class="kpi-temu-cmp-slot-sub">' + esc(agg.count + ' pcs · ' + cmpSpanText(rng)) + '</span>' +
-      '<span class="kpi-temu-cmp-slot-x" data-temu-action="cmp-clear-' + tag + '" role="button" aria-label="Clear ' + tag.toUpperCase() + '"><span class="fi fi-x" aria-hidden="true"></span></span></button>';
+      '<span class="kpi-temu-cmp-slot-sub">' + esc(agg.count + ' db · ' + cmpSpanText(rng)) + '</span>' +
+      '<span class="kpi-temu-cmp-slot-x" data-temu-action="cmp-clear-' + tag + '" role="button" aria-label="' + tag.toUpperCase() + ' törlése"><span class="fi fi-x" aria-hidden="true"></span></span></button>';
   }
   function renderPanel() {
     var host = document.getElementById("kpi-temu-detail");
@@ -700,26 +715,26 @@
     var overallWinner = both ? (aggA.total < aggB.total - 0.0001 ? "a" : (aggB.total < aggA.total - 0.0001 ? "b" : "flat")) : "";
 
     var slots = '<div class="kpi-temu-cmp-slots">' + cmpSlotHtml("a", cmpA) +
-      '<button type="button" class="kpi-temu-cmp-swap" data-temu-action="cmp-swap" aria-label="Swap A and B" title="Swap A and B"><span class="fi fi-swap" aria-hidden="true"></span></button>' +
+      '<button type="button" class="kpi-temu-cmp-swap" data-temu-action="cmp-swap" aria-label="A és B felcserélése" title="A és B felcserélése"><span class="fi fi-swap" aria-hidden="true"></span></button>' +
       cmpSlotHtml("b", cmpB) + '</div>';
 
     // Verdict (the "deeper analysis"): total Δ + biggest-moving stage.
     var verdict;
     if (!both) {
       verdict = '<aside class="kpi-temu-cmp-rail"><div class="kpi-temu-cmp-card kpi-temu-cmp-verdict is-hint">' +
-        (aPs.length || bPs.length ? 'Pick the second range to compare' : 'Drag across bars, or click one, to set A and B — weeks or days') + '</div>';
+        (aPs.length || bPs.length ? 'Válaszd ki a második időszakot' : 'Húzd végig az oszlopokon, vagy kattints egyre: A és B (hét vagy nap)') + '</div>';
       verdict += '</aside>';
     } else {
       var td = aggB.total - aggA.total, dir = td < -0.0001 ? "good" : (td > 0.0001 ? "bad" : "flat");
       var pct = aggA.total ? (td / aggA.total * 100) : 0;
       var mover = null, mv = 0;
       stages().forEach(function (s) { var d = asNum(aggB.avg[s.key]) - asNum(aggA.avg[s.key]); if (Math.abs(d) > Math.abs(mv)) { mv = d; mover = s; } });
-      var word = dir === "good" ? "B faster" : (dir === "bad" ? "B slower" : "no change");
+      var word = dir === "good" ? "B gyorsabb" : (dir === "bad" ? "B lassabb" : "nincs változás");
       verdict = '<div class="kpi-temu-cmp-verdict is-' + dir + '">' +
-        '<div class="kpi-temu-cmp-vmain"><span class="kpi-temu-cmp-vlabel">Δ total lead time</span>' +
+        '<div class="kpi-temu-cmp-vmain"><span class="kpi-temu-cmp-vlabel">Δ teljes átfutási idő</span>' +
           '<b class="kpi-temu-cmp-vval kpi-temu-dur-split">' + (td < 0 ? '−' : (td > 0 ? '+' : '')) + fmtDurHtml(Math.abs(td)) + '</b>' +
           '<span class="kpi-temu-cmp-vpct">' + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(0) + '% · ' + word + '</span></div>' +
-        (mover ? '<div class="kpi-temu-cmp-mover" style="--seg-rgb:' + stageColor(mover.key) + '"><i></i><span>Biggest change</span><em>' + esc(stageDisplayLabel(mover)) + '</em><b>' + esc(fmtDurSigned(mv)) + '</b></div>' : '') +
+        (mover ? '<div class="kpi-temu-cmp-mover" style="--seg-rgb:' + stageColor(mover.key) + '"><i></i><span>Legnagyobb változás</span><em>' + esc(stageDisplayLabel(mover)) + '</em><b>' + esc(fmtDurSigned(mv)) + '</b></div>' : '') +
       '</div>';
     }
 
@@ -746,10 +761,10 @@
     }).join("");
 
     host.innerHTML =
-      '<div class="kpi-temu-cmp-head"><b>Deep dive</b><span class="kpi-temu-cmp-head-sub">A vs B</span>' +
-        '<button type="button" class="kpi-temu-detail-close" data-temu-action="clear-compare" aria-label="Clear comparison"><span class="fi fi-x" aria-hidden="true"></span></button></div>' +
+      '<div class="kpi-temu-cmp-head"><b>Részletes összevetés</b><span class="kpi-temu-cmp-head-sub">A – B</span>' +
+        '<button type="button" class="kpi-temu-detail-close" data-temu-action="clear-compare" aria-label="Összevetés törlése"><span class="fi fi-x" aria-hidden="true"></span></button></div>' +
       slots + verdict +
-      '<div class="kpi-temu-cmp-stages"><div class="kpi-temu-cmp-st is-head"><span class="kpi-temu-cmp-st-name">Stage</span><span class="kpi-temu-cmp-st-bars"></span><span class="kpi-temu-cmp-st-va">A</span><span class="kpi-temu-cmp-st-vb">B</span><span class="kpi-temu-cmp-st-d">Δ</span></div>' + stageRows + '</div>';
+      '<div class="kpi-temu-cmp-stages"><div class="kpi-temu-cmp-st is-head"><span class="kpi-temu-cmp-st-name">Szakasz</span><span class="kpi-temu-cmp-st-bars"></span><span class="kpi-temu-cmp-st-va">A</span><span class="kpi-temu-cmp-st-vb">B</span><span class="kpi-temu-cmp-st-d">Δ</span></div>' + stageRows + '</div>';
     var stageBlock = host.querySelector(".kpi-temu-cmp-stages");
     var railBlock = host.querySelector(".kpi-temu-cmp-rail");
     if (stageBlock) stageBlock.setAttribute("data-winner", overallWinner);
@@ -765,13 +780,13 @@
 
   // ── table ──────────────────────────────────────────────────────────────────
   function buildExport(list) {
-    var st = stages().map(function (s) { return { key: s.key, label: stageDisplayLabel(s), color: STAGE_HEX[s.key] || "94A3B8" }; });
+    var st = stages().map(function (s) { return { key: s.key, label: stageExportLabel(s), color: STAGE_HEX[s.key] || "94A3B8" }; });
     var rows = list.map(function (p) {
       var vals = {}; st.forEach(function (s) { vals[s.key] = asNum((p.segments || {})[s.key]); });
       return { label: p.key, date: p.d0 || p.period_key, dateEnd: p.d1 || p.d0 || p.period_key, count: asNum(p.count), vals: vals, total: asNum(p.total) };
     });
     var agg = aggregate(list), tvals = {}; st.forEach(function (s) { tvals[s.key] = asNum(agg.avg[s.key]); });
-    return { kind: "table", title: "TEMU KPI", scopeLabel: scopeLabel(scope), modeLabel: mode === "day" ? "Daily" : "Weekly", periodType: mode,
+    return { kind: "table", title: "TEMU KPI", scopeLabel: scopeLabel(scope, true), modeLabel: mode === "day" ? "Daily" : "Weekly", periodType: mode,
       rangeLabel: list.length ? (list[0].key + " – " + list[list.length - 1].key) : "—", stages: st, rows: rows, totals: { vals: tvals, total: agg.total, count: agg.count } };
   }
   function renderTable() {
@@ -786,20 +801,20 @@
       var cells = st.map(function (s) { return '<td class="num">' + esc(fmtDur(asNum((p.segments || {})[s.key]))) + '</td>'; }).join("");
       var cls = (focKeys[p.period_key] ? " is-focus" : "") + (p.is_today ? " is-today" : "");
       return '<tr class="kpi-temu-trow' + cls + '" data-temu-key="' + esc(p.period_key) + '"><th scope="row">' + esc(dateLbl) +
-        (p.is_today ? '<span class="kpi-temu-trow-today">Today</span>' : '') + '</th>' + cells +
+        (p.is_today ? '<span class="kpi-temu-trow-today">Ma</span>' : '') + '</th>' + cells +
         '<td class="num total">' + esc(fmtDur(p.total)) + '</td><td class="num pcs">' + esc(p.count) + '</td></tr>';
     }).join("");
     var totalCells = st.map(function (s) { return '<td class="num">' + esc(fmtDur(asNum(agg.avg[s.key]))) + '</td>'; }).join("");
     host.innerHTML =
       '<div class="kpi-temu-table-drawer' + (tableOpen ? " is-open" : "") + '">' +
         '<div class="kpi-temu-table-bar">' +
-          '<button type="button" class="kpi-temu-table-toggle" data-temu-action="toggle-table" aria-expanded="' + tableOpen + '"><span class="kpi-temu-table-title">Data table</span>' +
-            '<span class="kpi-temu-table-sub">' + esc(scopeLabel(scope) + " · " + (mode === "day" ? "Daily" : "Weekly") + " · " + list.length + (mode === "day" ? " days" : " weeks")) + '</span></button>' +
+          '<button type="button" class="kpi-temu-table-toggle" data-temu-action="toggle-table" aria-expanded="' + tableOpen + '"><span class="kpi-temu-table-title">Adattábla</span>' +
+            '<span class="kpi-temu-table-sub">' + esc(scopeLabel(scope) + " · " + (mode === "day" ? "Napi" : "Heti") + " · " + list.length + (mode === "day" ? " nap" : " hét")) + '</span></button>' +
           '<button type="button" class="kpi-temu-export" data-temu-action="export-xlsx">XLSX export</button>' +
         '</div>' +
         '<div class="kpi-temu-table-wrap' + (tableOpen ? "" : " is-collapsed") + '"><table class="kpi-temu-table"><thead><tr><th class="kpi-temu-th-period">' +
-          (mode === "day" ? "Date" : "Week") + '</th>' + headCells + '<th class="num">Total</th><th class="num">Pcs</th></tr></thead><tbody>' + bodyRows +
-          '</tbody><tfoot><tr><th scope="row">Average</th>' + totalCells + '<td class="num total">' + esc(fmtDur(agg.total)) + '</td><td class="num pcs">' + esc(agg.count) + '</td></tr></tfoot></table></div></div>';
+          (mode === "day" ? "Dátum" : "Hét") + '</th>' + headCells + '<th class="num">Összesen</th><th class="num">Db</th></tr></thead><tbody>' + bodyRows +
+          '</tbody><tfoot><tr><th scope="row">Átlag</th>' + totalCells + '<td class="num total">' + esc(fmtDur(agg.total)) + '</td><td class="num pcs">' + esc(agg.count) + '</td></tr></tfoot></table></div></div>';
   }
 
   // ── flagged records (data-entry warnings) ───────────────────────────────────
@@ -832,7 +847,7 @@
     return {
       kind: "flagged",
       title: "TEMU flagged records",
-      scopeLabel: scopeLabel(scope),
+      scopeLabel: scopeLabel(scope, true),
       modeLabel: mode === "day" ? "Daily" : "Weekly",
       periodType: mode,
       rangeLabel: visibleRangeLabel(list),
@@ -841,11 +856,11 @@
   }
 
   var REASON_META = {
-    "future date":          { cls: "is-future", short: "future date" },
-    "before previous step": { cls: "is-order",  short: "out of order" },
-    "after next step":      { cls: "is-order",  short: "out of order" },
-    "implausible gap":      { cls: "is-gap",    short: "implausible gap" },
-    "missing":              { cls: "is-gap",    short: "missing" }
+    "future date":          { cls: "is-future", short: "jövőbeli dátum" },
+    "before previous step": { cls: "is-order",  short: "sorrendhiba" },
+    "after next step":      { cls: "is-order",  short: "sorrendhiba" },
+    "implausible gap":      { cls: "is-gap",    short: "irreális időköz" },
+    "missing":              { cls: "is-gap",    short: "hiányzik" }
   };
   function reasonMeta(r) { return REASON_META[r] || { cls: "is-gap", short: r || "" }; }
   // Flagged records use a CSS-grid layout (class prefix "ftg"/"ftc") — a real <table>
@@ -886,18 +901,18 @@
     }).join("");
     var rows = items.map(suspectRowHtml).join("");
     var more = asNum(s.total) > asNum(s.shown)
-      ? '<div class="ftg-more">+ ' + (asNum(s.total) - asNum(s.shown)) + ' more · newest ' + asNum(s.shown) + ' shown</div>' : "";
+      ? '<div class="ftg-more">+ ' + (asNum(s.total) - asNum(s.shown)) + ' további · a legújabb ' + asNum(s.shown) + ' látható</div>' : "";
     host.innerHTML =
       '<div class="kpi-temu-flag-drawer' + (suspectsOpen ? " is-open" : "") + '">' +
         '<button type="button" class="kpi-temu-flag-bar" data-temu-action="toggle-suspects" aria-expanded="' + suspectsOpen + '">' +
           '<span class="kpi-temu-flag-warn" aria-hidden="true"><span class="fi fi-warn" aria-hidden="true"></span></span>' +
-          '<span class="kpi-temu-flag-title">Flagged records</span>' +
+          '<span class="kpi-temu-flag-title">Kiszűrt rekordok</span>' +
           '<span class="kpi-temu-flag-count">' + asNum(s.total) + '</span>' +
-          '<span class="kpi-temu-flag-sub">full milestone chain · the flagged step is excluded from the averages · fix at source</span>' +
+          '<span class="kpi-temu-flag-sub">teljes mérföldkő-lánc · a jelölt lépés kimarad az átlagokból · a forrásban javítandó</span>' +
         '</button>' +
         '<div class="kpi-temu-flag-wrap' + (suspectsOpen ? "" : " is-collapsed") + '">' +
           '<div class="ftg">' +
-            '<div class="ftg-row ftg-head"><div class="ftg-id ftg-h-id">Shipment</div>' + headCells + '</div>' +
+            '<div class="ftg-row ftg-head"><div class="ftg-id ftg-h-id">Szállítmány</div>' + headCells + '</div>' +
             rows +
           '</div>' + more +
         '</div>' +
@@ -909,7 +924,7 @@
       exportBtn.type = "button";
       exportBtn.className = "kpi-temu-export kpi-temu-flag-export";
       exportBtn.setAttribute("data-temu-action", "export-suspects-xlsx");
-      exportBtn.textContent = "Flagged XLSX";
+      exportBtn.textContent = "Kiszűrt XLSX";
       flagBar.parentNode.insertBefore(exportBtn, flagBar.nextSibling);
     }
   }
@@ -1016,11 +1031,11 @@
     section.classList.toggle("is-comparing", compare);
     renderControls(); renderRange(); renderLegend();
     var list = periods();
-    if (subEl) subEl.textContent = "Average stage durations by ATA " + (mode === "day" ? "day" : "week") + " · " + scopeLabel(scope) +
-      (focusedStage ? (" · Focus: " + stageDisplayLabel(stageByKey(focusedStage))) : "") + (list.length ? "" : " · no data") + qualitySuffix();
+    if (subEl) subEl.textContent = "Átlagos szakaszidők ATA " + (mode === "day" ? "nap" : "hét") + " szerint · " + scopeLabel(scope) +
+      (focusedStage ? (" · Kiemelés: " + stageDisplayLabel(stageByKey(focusedStage))) : "") + (list.length ? "" : " · nincs adat") + qualitySuffix();
     if (!list.length) {
       var sh = document.getElementById("kpi-temu-summary"); if (sh) sh.innerHTML = "";
-      chartHost.innerHTML = '<div class="kpi-temu-empty">No TEMU stage-duration data.</div>';
+      chartHost.innerHTML = '<div class="kpi-temu-empty">Nincs TEMU szakaszidő-adat.</div>';
       renderPanel(); var th = document.getElementById("kpi-temu-table"); if (th) th.innerHTML = "";
       renderSuspects();   // the flagged list can still matter when nothing is measurable
       section.classList.add("is-revealed"); return;
@@ -1179,7 +1194,7 @@
     var lines = stages().map(function (s) {
       return '<div class="kpi-temu-tt-row" style="--seg-rgb:' + stageColor(s.key) + '"><i></i><span>' + esc(stageDisplayLabel(s)) + '</span><b>' + esc(fmtDur(asNum((p.segments || {})[s.key]))) + '</b></div>';
     }).join("");
-    tip.innerHTML = '<div class="kpi-temu-tt-head">' + esc(p.key) + ' · ' + esc(p.count) + ' pcs</div>' + lines + '<div class="kpi-temu-tt-total"><span>Total</span><b>' + esc(fmtDur(p.total)) + '</b></div>';
+    tip.innerHTML = '<div class="kpi-temu-tt-head">' + esc(p.key) + ' · ' + esc(p.count) + ' db</div>' + lines + '<div class="kpi-temu-tt-total"><span>Összesen</span><b>' + esc(fmtDur(p.total)) + '</b></div>';
     tip.classList.add("is-on");
     // Keep the popup fully inside the plot: clamp its centre by its own half-width.
     if (r) {
@@ -1246,15 +1261,15 @@
     if (btn) { btn.disabled = true; btn.classList.add("is-loading"); btn.textContent = "Export..."; }
     fetch("/kpi-temu-export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exportPayload) })
       .then(function (res) {
-        if (!res.ok) return res.text().then(function (txt) { var msg = "Export failed"; try { var p = JSON.parse(txt); if (p && p.error) msg = p.error; } catch (e) { if (txt) msg = txt.slice(0, 240); } throw new Error(msg); });
+        if (!res.ok) return res.text().then(function (txt) { var msg = "Export hiba"; try { var p = JSON.parse(txt); if (p && p.error) msg = p.error; } catch (e) { if (txt) msg = txt.slice(0, 240); } throw new Error(msg); });
         var filename = filenameFromDisposition(res.headers.get("Content-Disposition"));
         return res.blob().then(function (blob) { return { blob: blob, filename: filename }; });
       }).then(function (out) {
         downloadBlob(out.blob, out.filename);
-        if (btn) { btn.classList.remove("is-loading"); btn.classList.add("is-done"); btn.textContent = "Downloaded"; setTimeout(function () { btn.classList.remove("is-done"); btn.disabled = false; btn.textContent = original || "XLSX export"; }, 900); }
+        if (btn) { btn.classList.remove("is-loading"); btn.classList.add("is-done"); btn.textContent = "Letöltve"; setTimeout(function () { btn.classList.remove("is-done"); btn.disabled = false; btn.textContent = original || "XLSX export"; }, 900); }
       }).catch(function (err) {
         try { console.warn("TEMU XLSX export failed:", err && err.message ? err.message : err); } catch (e) {}
-        if (btn) { btn.classList.remove("is-loading"); btn.classList.add("is-error"); btn.title = err && err.message ? err.message : "XLSX export error"; btn.textContent = "Error"; setTimeout(function () { btn.classList.remove("is-error"); btn.disabled = false; btn.title = ""; btn.textContent = original || "XLSX export"; }, 1200); }
+        if (btn) { btn.classList.remove("is-loading"); btn.classList.add("is-error"); btn.title = err && err.message ? err.message : "XLSX export hiba"; btn.textContent = "Hiba"; setTimeout(function () { btn.classList.remove("is-error"); btn.disabled = false; btn.title = ""; btn.textContent = original || "XLSX export"; }, 1200); }
       });
   }
 

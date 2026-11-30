@@ -20,7 +20,7 @@ from pyxlsb import biff12
 from pyxlsb.reader import BIFF12Reader, RecordReader
 from pyxlsb.handlers import CellHandler
 
-from config import ECOMM_FILE, PALLETS_FILE
+from config import ECOMM_FILE, PALLETS_FILE, ECOMM_STALE_AFTER_MINUTES
 import oracle_ecomm
 
 log = logging.getLogger(__name__)
@@ -408,7 +408,22 @@ def _iter_selected_xlsb_rows(sheet, indices):
 
 
 _ECOMM_MAX_EXCEL_ROW = 25000  # operational rows have grown beyond the legacy 10,000-row KPI export range
-ECOMM_STALE_AFTER_MINUTES = 60
+# ECOMM_STALE_AFTER_MINUTES: config.json "ecomm_stale_after_minutes" (alap 60).
+
+
+def ecomm_stale_label(age_minutes) -> str:
+    """Rövid üzemi felirat régi E_COMM mentésre (nem olvasási hiba)."""
+    try:
+        minutes = max(0, int(float(age_minutes or 0)))
+    except (TypeError, ValueError):
+        minutes = 0
+    if minutes < 120:
+        age = f"{minutes} perce"
+    elif minutes < 48 * 60:
+        age = f"{minutes // 60} órája"
+    else:
+        age = f"{minutes // (24 * 60)} napja"
+    return f"E_COMM utolsó mentés: {age}"
 
 
 def _ecomm_data_nrows(header_row: int) -> int:
@@ -3209,6 +3224,8 @@ def load_data(
                     f"Utolsó mentés: {mtime}, kor: {age:.0f} perc."
                 ),
                 "hard_read_failure": True,
+                "ecomm_source_stale": True,
+                "ecomm_source_age_minutes": age,
             }, kpi_data, uld_data
         if kpi_data.get("ecomm_read_error"):
             return pd.DataFrame(), {
@@ -3221,7 +3238,7 @@ def load_data(
         return pd.DataFrame(), {"no_active_items": True}, kpi_data, uld_data
 
     now = datetime.now()
-    # GLABS shippable stats use the same ready-status rule as E_COMM.
+    # GLABS shippable stats: E_COMM N column status per AWB (same as the dropdown rows).
     glabs_stats: dict = {}
     glabs_driver_state: dict = {}
     if not pallets.empty:
@@ -3234,12 +3251,6 @@ def load_data(
             )
             active_grp = grp[~issued_mask]
             total = len(active_grp)
-            ready_mask = (
-                active_grp["kiad_status"].apply(_is_ready_status).astype(bool)
-                if "kiad_status" in active_grp.columns
-                else pd.Series(False, index=active_grp.index, dtype=bool)
-            )
-            shippable = int(ready_mask.sum())
             loading_items = []
             for item in active_grp.to_dict("records"):
                 awb = _outbound_text(item.get("awb"))
@@ -3251,6 +3262,10 @@ def load_data(
                     "status": status,
                     "is_ready": _is_ready_status(status),
                 })
+            # F10: egy forrás. A kártya "X/Y kiadható" számlálója ugyanabból az
+            # E_COMM N oszlopból számol, mint a "Rakodás tételei" zöld sorai.
+            # A BUD H oszlop (kiad_status) itt csak a kiadott sorok kiszűrésére kell.
+            shippable = sum(1 for entry in loading_items if entry.get("is_ready"))
             glabs_stats[glabs_id] = {
                 "total": total,
                 "shippable": shippable,
@@ -3265,7 +3280,7 @@ def load_data(
                 "rest_until": max(rest_values) if rest_values else None,
                 "rest_declared": rest_declared,
             }
-            log.info("  GLABS %s: %d/%d kiadható (kiad_status alapján)", glabs_id, shippable, total)
+            log.info("  GLABS %s: %d/%d kiadható (E_COMM N oszlop alapján)", glabs_id, shippable, total)
 
     # AWB → pallet lookup
     # If the same AWB appears in multiple rows, prefer the one with driver_checkin.

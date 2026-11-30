@@ -273,7 +273,8 @@ def _score(row) -> tuple:
            gate 1 = AGED (4+ órája felvéve, már itt van) → minden normál munka elé
            gate 2 = normál munka
            gate 3 = en-route (még úton, legvégére)
-      1. En-route: várható érkezés szerint; Aged: legrégebben felvéve elöl (sürgősség)
+      1. En-route: várható érkezés szerint; Aged: operatív bucket, LMP tier,
+         több kiadható, és csak utána a legrégebben felvett (ne csak az idő döntsön)
       2. Operational category/group + bucket refinement, then shippable count,
          then LMP tie-break, ratio
       3. E_COMM status mix (loading progress) — only a fine tie-break
@@ -281,7 +282,7 @@ def _score(row) -> tuple:
 
     Az operatív helyzet (sofőr itt + mennyi kiadható) az elsődleges rendező a normál
     munkán belül, DE egy 4+ órája felvett, itt lévő tétel ezek elé kerül, mert túl
-    régóta vár. Az aged tieren belül a legrégebben felvett az első.
+    régóta vár. Az aged tieren belül az operatív helyzet dönt, az idő csak tie-break.
     """
     lmp_tier = _lmp_tiebreak(row)
     ratio = _as_float(row.get("glabs_ratio"), 0.0)
