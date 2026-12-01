@@ -2316,35 +2316,35 @@
     }
 
     var ULD_PREFIX_COLORS = {
-        PMC: '#6366f1',
+        PMC: '#6872cc',
         PMD: '#8b5cf6',
         PAG: '#ec4899',
-        PAP: '#f43f5e',
+        PAP: '#f63f4c',
         LD3: '#f97316',
         LD7: '#fb923c',
-        LD1: '#eab308',
-        AKE: '#06b6d4',
-        AKH: '#0ea5e9',
-        DQF: '#10b981',
+        LD1: '#f5ab53',
+        AKE: '#8f9cee',
+        AKH: '#8490ed',
+        DQF: '#76ab8c',
         RKN: '#14b8a6',
-        NKA: '#3b82f6',
-        NKB: '#60a5fa',
+        NKA: '#6279f6',
+        NKB: '#8d99f7',
         HMA: '#a78bfa',
         HMJ: '#c084fc'
     };
 
     function prefixColorFor(prefix) {
-        return ULD_PREFIX_COLORS[String(prefix || '').slice(0, 3).toUpperCase()] || '#64748b';
+        return ULD_PREFIX_COLORS[String(prefix || '').slice(0, 3).toUpperCase()] || '#6e727f';
     }
 
     function prefixStyle(color) {
-        var safe = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#64748b';
+        var safe = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#6e727f';
         return 'background:' + safe + '22;color:' + safe + ';border:1px solid ' + safe + '55';
     }
 
     // Fixed brand color per GHA — mirrors _GHA_FIXED_COLORS in app.py so client
     // rendered tables/popups match the server-side stack colors.
-    var GHA_FIXED_COLORS = { 'menzies': '#ffd60a', 'celebi': '#ff6b35', 'as cargo': '#32ade6' };
+    var GHA_FIXED_COLORS = { 'menzies': '#ffcf9c', 'celebi': '#ff6b35', 'as cargo': '#8c98ef' };
     // '#rrggbb' / 'rgba(r,g,b,a)' -> 'r,g,b' for rgba(var(--x-rgb), a) in CSS
     // (the portable renderer drops color-mix()).
     function cssRgb(c, d) {
@@ -2389,7 +2389,7 @@
 
     // Inline tint for the round order chip (matches the Python render).
     function indexStyle(color) {
-        var safe = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#64748b';
+        var safe = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#6e727f';
         return 'color:' + safe + ';border-color:' + safe + '88;background:' + safe + '1f';
     }
 
@@ -2674,9 +2674,9 @@
         document.querySelectorAll('.uld-row[data-uld]').forEach(function (row) {
             var entry = byUld[row.dataset.uld];
             if (entry) {
-                row.style.setProperty('--stack-accent', entry.color || 'rgba(99,102,241,.55)');
+                row.style.setProperty('--stack-accent', entry.color || 'rgba(104,114,204,.55)');
                 row.style.setProperty('--stack-accent-rgb', cssRgb(entry.color));
-                row.style.setProperty('--stack-accent-bg', entry.color ? entry.color + '14' : 'rgba(99,102,241,.06)');
+                row.style.setProperty('--stack-accent-bg', entry.color ? entry.color + '14' : 'rgba(104,114,204,.06)');
                 setRowStackBadge(row.dataset.uld, entry.name);
             } else {
                 row.style.removeProperty('--stack-accent');
@@ -4357,19 +4357,19 @@
             + '<style>'
             + 'body{margin:0;padding:24px 28px;font-family:"Segoe UI",Arial,sans-serif;color:#111;}'
             + 'h1{font-size:18px;font-weight:800;margin:0 0 4px;letter-spacing:.5px;}'
-            + '.meta{font-size:11px;color:#6b7280;margin-bottom:18px;}'
+            + '.meta{font-size:11px;color:#6e717e;margin-bottom:18px;}'
             + 'table{width:100%;border-collapse:collapse;font-size:13px;}'
             + 'thead tr{background:#f3f4f6;}'
             + 'th{text-align:left;padding:8px 10px;font-size:10px;font-weight:700;'
-            + '   text-transform:uppercase;letter-spacing:.5px;color:#6b7280;border-bottom:2px solid #e5e7eb;}'
+            + '   text-transform:uppercase;letter-spacing:.5px;color:#6e717e;border-bottom:2px solid #e5e7eb;}'
             + 'td{padding:9px 10px;border-bottom:1px solid #f3f4f6;vertical-align:middle;}'
-            + 'td.sn{width:36px;font-weight:700;color:#9ca3af;font-size:12px;}'
+            + 'td.sn{width:36px;font-weight:700;color:#9ea2af;font-size:12px;}'
             + 'td.uld{font-family:monospace;font-size:14px;font-weight:800;letter-spacing:.5px;}'
-            + '.inactive{font-family:"Segoe UI",Arial,sans-serif;font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:0;}'
-            + 'td.gha{font-size:12px;color:#4f46e5;}'
+            + '.inactive{font-family:"Segoe UI",Arial,sans-serif;font-size:10px;font-weight:700;color:#9ea2af;letter-spacing:0;}'
+            + 'td.gha{font-size:12px;color:#535bb3;}'
             + 'td.awb{font-family:monospace;font-size:12px;}'
             + 'tr:last-child td{border-bottom:none;}'
-            + '.footer{margin-top:20px;font-size:10px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:8px;}'
+            + '.footer{margin-top:20px;font-size:10px;color:#9ea2af;border-top:1px solid #e5e7eb;padding-top:8px;}'
             + '@media print{body{padding:12px 16px;}}'
             + '</style></head><body>'
             + '<h1>' + _esc(name) + '</h1>'
@@ -4443,11 +4443,11 @@
         // explicit text/background colors keep the table readable in both light
         // and dark Outlook (which would otherwise auto-invert untinted cells).
         var ghaColor = ghaColorFor(stackGhaName(stackEl, items));
-        var titleBg = ghaColor || '#111827';
+        var titleBg = ghaColor || '#131727';
         var titleFg = ghaColor ? contrastText(ghaColor) : '#ffffff';
-        var headBg = ghaColor || '#1f2937';
+        var headBg = ghaColor || '#232837';
         var headFg = ghaColor ? contrastText(ghaColor) : '#ffffff';
-        var borderCol = '#334155';
+        var borderCol = '#393F53';
 
         // Inline styles on every cell so pasting into Excel/Outlook preserves
         // center alignment and a high-contrast border around every cell.
@@ -4458,7 +4458,7 @@
             + 'font-weight:900; font-family:"Segoe UI",Arial,sans-serif; padding:9px 12px; '
             + 'text-align:center; vertical-align:middle; font-size:14px;';
         var CELL_TD_STYLE = 'border:1.5px solid ' + borderCol + '; padding:7px 12px; '
-            + 'font-family:"Segoe UI",Arial,sans-serif; font-size:13px; color:#111827; background:#ffffff; '
+            + 'font-family:"Segoe UI",Arial,sans-serif; font-size:13px; color:#131727; background:#ffffff; '
             + 'text-align:center; vertical-align:middle;';
         var TABLE_STYLE = 'border-collapse:collapse; border:2px solid ' + borderCol + '; '
             + 'font-family:"Segoe UI",Arial,sans-serif;';
@@ -4606,16 +4606,16 @@
             + '.stack-page{min-height:calc(100vh - 56px);padding:24px 28px;page-break-after:always;break-after:page;}'
             + '.stack-page:last-child{page-break-after:auto;break-after:auto;}'
             + 'h1{font-size:18px;font-weight:800;margin:0 0 4px;letter-spacing:.5px;}'
-            + '.meta{font-size:11px;color:#6b7280;margin-bottom:18px;}'
+            + '.meta{font-size:11px;color:#6e717e;margin-bottom:18px;}'
             + 'table{width:100%;border-collapse:collapse;font-size:13px;}'
             + 'thead tr{background:#f3f4f6;}'
-            + 'th{text-align:left;padding:8px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;border-bottom:2px solid #e5e7eb;}'
+            + 'th{text-align:left;padding:8px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6e717e;border-bottom:2px solid #e5e7eb;}'
             + 'td{padding:9px 10px;border-bottom:1px solid #f3f4f6;vertical-align:middle;}'
-            + 'td.sn{width:36px;font-weight:700;color:#9ca3af;font-size:12px;}'
+            + 'td.sn{width:36px;font-weight:700;color:#9ea2af;font-size:12px;}'
             + 'td.uld{font-family:monospace;font-size:14px;font-weight:800;letter-spacing:.5px;}'
-            + '.inactive{font-family:"Segoe UI",Arial,sans-serif;font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:0;}'
-            + 'td.gha{font-size:12px;color:#4f46e5;}td.awb{font-family:monospace;font-size:12px;}'
-            + 'tr:last-child td{border-bottom:none;}.footer{margin-top:20px;font-size:10px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:8px;}'
+            + '.inactive{font-family:"Segoe UI",Arial,sans-serif;font-size:10px;font-weight:700;color:#9ea2af;letter-spacing:0;}'
+            + 'td.gha{font-size:12px;color:#535bb3;}td.awb{font-family:monospace;font-size:12px;}'
+            + 'tr:last-child td{border-bottom:none;}.footer{margin-top:20px;font-size:10px;color:#9ea2af;border-top:1px solid #e5e7eb;padding-top:8px;}'
             + '@media print{.stack-page{min-height:auto;padding:12px 16px;}}'
             + '</style></head><body>' + pages + '</body></html>';
         var win = window.open('', '_blank', 'width=760,height=720');
@@ -4667,18 +4667,18 @@
             }).join('\r\n'));
             // GHA-bound header color; explicit fg/bg keeps it readable in light & dark Outlook.
             var ghaColor = ghaColorFor(p.gha);
-            var titleBg = ghaColor || '#111827';
+            var titleBg = ghaColor || '#131727';
             var titleFg = ghaColor ? contrastText(ghaColor) : '#fff';
-            var headBg = ghaColor || '#1f2937';
+            var headBg = ghaColor || '#232837';
             var headFg = ghaColor ? contrastText(ghaColor) : '#fff';
-            var bc = '#334155';
+            var bc = '#393F53';
             var title = '<tr><th colspan="5" style="border:1.5px solid ' + bc + ';background:' + titleBg + ';color:' + titleFg + ';font-weight:900;padding:9px 12px;text-align:center;">' + _esc(cleanCell(p.name)) + '</th></tr>';
             var head = '<tr>' + header.map(function (cell) {
                 return '<th style="border:1.5px solid ' + bc + ';background:' + headBg + ';color:' + headFg + ';font-weight:800;padding:8px 12px;text-align:center;">' + _esc(cell) + '</th>';
             }).join('') + '</tr>';
             var body = bodyRows.map(function (row) {
                 return '<tr>' + row.map(function (cell) {
-                    return '<td style="border:1.5px solid ' + bc + ';padding:7px 12px;text-align:center;color:#111827;background:#ffffff;">' + _esc(cleanCell(cell)) + '</td>';
+                    return '<td style="border:1.5px solid ' + bc + ';padding:7px 12px;text-align:center;color:#131727;background:#ffffff;">' + _esc(cleanCell(cell)) + '</td>';
                 }).join('') + '</tr>';
             }).join('');
             return '<table style="border-collapse:collapse;border:2px solid ' + bc + ';font-family:Segoe UI,Arial,sans-serif;page-break-after:always;margin:0 0 20px;">'

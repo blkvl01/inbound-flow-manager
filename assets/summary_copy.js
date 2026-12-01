@@ -85,8 +85,8 @@
         var htmlRows = rows.map(function (row, idx) {
             var tag = idx === 0 ? 'th' : 'td';
             var style = idx === 0
-                ? 'border:1px solid #1f2937;background:#111827;color:#fff;font-weight:800;padding:8px 10px;text-align:left;'
-                : 'border:1px solid #1f2937;padding:7px 10px;text-align:left;color:#111827;';
+                ? 'border:1px solid #232837;background:#131727;color:#fff;font-weight:800;padding:8px 10px;text-align:left;'
+                : 'border:1px solid #232837;padding:7px 10px;text-align:left;color:#131727;';
             return '<tr>' + row.map(function (cell) {
                 return '<' + tag + ' style="' + style + '">' + escapeHtml(cell) + '</' + tag + '>';
             }).join('') + '</tr>';

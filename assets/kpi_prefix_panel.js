@@ -7,10 +7,10 @@
   "use strict";
 
   var STATUS = {
-    felveve:     { label: "Felvéve",     color: "#4a9eff", rgb: "74,158,255" },
+    felveve:     { label: "Felvéve",     color: "#8693f0", rgb: "74,158,255" },
     ertesito:    { label: "Értesítő",    color: "#ff6b35", rgb: "255,107,53" },
     megerkezett: { label: "Megérkezett", color: "#00d4aa", rgb: "0,212,170" },
-    szemles:     { label: "Szemlés",     color: "#ef4444", rgb: "239,68,68" }
+    szemles:     { label: "Szemlés",     color: "#f33c49", rgb: "239,68,68" }
   };
 
   var panel = null;

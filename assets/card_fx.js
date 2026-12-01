@@ -134,7 +134,7 @@
       key: key,
       label: source.dataset.focusLabel || source.getAttribute("data-focus-label") ||
         source.dataset.plate || source.getAttribute("data-plate") || key.split("|")[0] || key,
-      color: source.dataset.plateColor || source.getAttribute("data-plate-color") || "#8b949e"
+      color: source.dataset.plateColor || source.getAttribute("data-plate-color") || "#8f939e"
     };
   }
 
@@ -162,7 +162,7 @@
       '<span class="plate-focus-dot"></span>' +
       '<span class="plate-focus-text">Kamion fókusz: <b>' + htmlEscape(plateFocusLabel || plateFocusKey) + '</b></span>' +
       '<span class="plate-focus-clear"><span class="fi fi-x" aria-hidden="true"></span></span>';
-    pill.style.setProperty("--plate-focus-color", plateFocusColor || "#8b949e");
+    pill.style.setProperty("--plate-focus-color", plateFocusColor || "#8f939e");
     // Rewrite only on change: every applyPlateVisualState() pass used to
     // replace the pill DOM, restarting its hover/press transitions.
     if (pill.innerHTML !== html) pill.innerHTML = html;
@@ -265,7 +265,7 @@
     }
     plateFocusKey = info.key;
     plateFocusLabel = info.label || info.key;
-    plateFocusColor = info.color || "#8b949e";
+    plateFocusColor = info.color || "#8f939e";
     plateHoverKey = "";
     applyPlateVisualState();
     window._flowPlateFocusKey = plateFocusKey;
@@ -778,8 +778,8 @@
     var plate    = (card.dataset.tipPlate    || "").trim();
     var driver   = (card.dataset.tipDriver   || "").trim();
     var progress = (card.dataset.tipProgress || "").trim();
-    var color    = card.dataset.plateColor   || "#8b949e";
-    if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = "#8b949e";
+    var color    = card.dataset.plateColor   || "#8f939e";
+    if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = "#8f939e";
     if (!plate && !driver && !progress) return "";
     var rows = [];
     if (plate)    rows.push('<div class="ftip-row"><span class="ftip-label">Rendszám</span><span class="ftip-val" style="color:' + color + '">' + htmlEscape(plate) + '</span></div>');

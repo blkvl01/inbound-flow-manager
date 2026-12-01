@@ -125,7 +125,7 @@ class UldApiHelperTests(unittest.TestCase):
         })
 
         header = _find_by_class(card, "card-strip")[0]
-        self.assertEqual(header.style["background"], "#ef4444")
+        self.assertEqual(header.style["background"], "#f33c49")
         self.assertIn("#1", _component_text(header))
         self.assertIn("B2B - AZONNALI PRIORITÁS", _component_text(header))
         self.assertIn("pcard-b2b", card.className)

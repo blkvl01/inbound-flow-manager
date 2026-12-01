@@ -78,10 +78,10 @@
     const map = {
       "tv-hdr-in-kg": "#ff8a3d",
       "tv-hdr-out-kg": "#a78bfa",
-      "tv-hdr-issued": "#4ade80",
-      "tv-hdr-waiting": "#60a5fa",
-      "tv-hdr-wh-active": "#22d3ee",
-      "tv-hdr-wh-kg": "#22d3ee",
+      "tv-hdr-issued": "#8cd0a9",
+      "tv-hdr-waiting": "#8d99f7",
+      "tv-hdr-wh-active": "#abb7ff",
+      "tv-hdr-wh-kg": "#abb7ff",
       "tv-prev-kg": "#ff8a3d",
     };
     return el && el.closest && el.closest(".tv-header") ? _hexRgb(map[el.id]) : null;
@@ -1156,13 +1156,13 @@
       `<svg class="tv-rc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">` +
         `<defs>` +
           `<linearGradient id="tvRcLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">` +
-            `<stop offset="0%" stop-color="#7c3aed"/><stop offset="52%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#f0e7ff"/>` +
+            `<stop offset="0%" stop-color="#7c3aed"/><stop offset="52%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#e7ebfa"/>` +
           `</linearGradient>` +
           `<linearGradient id="tvRcAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">` +
             `<stop offset="0%" stop-color="#a78bfa" stop-opacity="0.34"/><stop offset="72%" stop-color="#7c3aed" stop-opacity="0.08"/><stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>` +
           `</linearGradient>` +
           `<linearGradient id="tvRcFutureGrad" x1="0%" y1="0%" x2="100%" y2="0%">` +
-            `<stop offset="0%" stop-color="#050916" stop-opacity="0.52"/><stop offset="12%" stop-color="#050916" stop-opacity="0.36"/><stop offset="100%" stop-color="#050916" stop-opacity="0.22"/>` +
+            `<stop offset="0%" stop-color="#060916" stop-opacity="0.52"/><stop offset="12%" stop-color="#060916" stop-opacity="0.36"/><stop offset="100%" stop-color="#060916" stop-opacity="0.22"/>` +
           `</linearGradient>` +
           `<clipPath id="tvRcRevealClip"><rect class="tv-rc-reveal" x="${padL}" y="0" width="${innerW}" height="${H}"/></clipPath>` +
         `</defs>` +
@@ -1186,7 +1186,7 @@
     const shineId = `${gradId}-shine`;
     const glowId = `${gradId}-glow`;
     const stops = cfg.theme === "orange"
-      ? [["0%", "#9a3412"], ["58%", "#fb923c"], ["100%", "#fed7aa"]]
+      ? [["0%", "#9a3412"], ["58%", "#fb923c"], ["100%", "#fad8b4"]]
       : [["0%", "#4c1d95"], ["58%", "#7c3aed"], ["100%", "#ddd6fe"]];
     let ticks = "";
     const tickCount = small ? 18 : 30;

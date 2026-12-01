@@ -20,13 +20,13 @@
     inbound: {
       current: "#ff8a3d",
       currentSoft: "#ffc08a",
-      prev: "#60a5fa",
+      prev: "#8d99f7",
       fill: "#ff8a3d"
     },
     outbound: {
       current: "#a78bfa",
       currentSoft: "#ddd6fe",
-      prev: "#34d399",
+      prev: "#8cc4a3",
       fill: "#a78bfa"
     }
   };
@@ -1960,10 +1960,10 @@
 
   function saturationStatus(ratio) {
     var pct = clamp(asNumber(ratio) * 100, 0, 100);
-    if (pct >= 95) return { label: "Kritikus telítettség", color: "#fb7185", cls: "critical" };
+    if (pct >= 95) return { label: "Kritikus telítettség", color: "#ff7070", cls: "critical" };
     if (pct >= 85) return { label: "Magas telítettség", color: "#f97316", cls: "high" };
-    if (pct >= 70) return { label: "Emelkedett telítettség", color: "#facc15", cls: "elevated" };
-    return { label: "Normál telítettség", color: "#34d399", cls: "normal" };
+    if (pct >= 70) return { label: "Emelkedett telítettség", color: "#ffc485", cls: "elevated" };
+    return { label: "Normál telítettség", color: "#8cc4a3", cls: "normal" };
   }
 
   function saturationCard(saturation, capacity) {

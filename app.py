@@ -2182,13 +2182,13 @@ def api_uld_stack():
 # ---------------------------------------------------------------------------
 
 _COLOR = {
-    "b2b":           "#ef4444",
+    "b2b":           "#f33c49",
     "at-hu":         "#ff6b35",
     "driver-active": "#00d4aa",
     "driver-rest":   "#7c72dc",
-    "loading-plan":  "#4a9eff",
-    "standard":      "#8b949e",
-    "en-route":      "#38bdf8",
+    "loading-plan":  "#8693f0",
+    "standard":      "#8f939e",
+    "en-route":      "#9aa7ff",
 }
 
 _TRUCK_ARRIVAL_DELAY_MINUTES = 30
@@ -4110,12 +4110,12 @@ def _tracking_saturation(kpi: dict) -> dict:
 def _saturation_color(pct: float) -> str:
     """One hue for the whole bar, by saturation level (mirrors the KPI page)."""
     if pct >= 95:
-        return "#fb7185"   # kritikus
+        return "#ff7070"   # kritikus
     if pct >= 85:
         return "#f97316"   # high
     if pct >= 70:
-        return "#facc15"   # elevated
-    return "#34d399"       # normal
+        return "#ffc485"   # elevated
+    return "#8cc4a3"       # normal
 
 
 def _css_rgb(value, default: str = "139,148,158") -> str:
@@ -4481,8 +4481,8 @@ def _ready_item_rows(items: list[dict]) -> list[html.Div]:
     return rows
 
 
-_COLOR_BETAROLT        = "#f59e0b"
-_COLOR_STORED_INSHIFT  = "#7888a0"
+_COLOR_BETAROLT        = "#eda247"
+_COLOR_STORED_INSHIFT  = "#828693"
 _COLOR_STORED_MANUAL   = "#e67e22"
 
 
@@ -4537,7 +4537,7 @@ def _uld_note_style(uld_col: str) -> dict:
             "background": f"hsla({inner}, 0.16)",
             "borderColor": f"hsla({inner}, 0.62)",
         }
-    base = s or "#facc15"
+    base = s or "#ffc485"
     return {"color": base, "background": "rgba(255,255,255,0.10)", "borderColor": base}
 
 
@@ -4645,7 +4645,7 @@ def _make_card(
         color    = _COLOR_STORED_INSHIFT
         card_cls = "priority-card pcard-betarolt"
     else:
-        color    = _COLOR.get(ck, "#8b949e")
+        color    = _COLOR.get(ck, "#8f939e")
         card_cls = f"priority-card pcard-{ck}" + (" partial-card" if is_partial else "")
         if is_en_route and not is_b2b_priority:
             color = "#e5e7eb"
@@ -4740,7 +4740,7 @@ def _make_card(
     truck_turn_key = _truck_turn_key(plate, row.get("am_time"))
     plate_col = (
         plate_color_map.get(plate_key, _stable_distinct_color(plate_key))
-        if plate_color_map and plate_key else (_stable_distinct_color(plate_key) if plate_key else "#8b949e")
+        if plate_color_map and plate_key else (_stable_distinct_color(plate_key) if plate_key else "#8f939e")
     )
     uld_number = _clean_text(row.get("uld_number"))
     uld_col = plate_col
@@ -4921,7 +4921,7 @@ def _build_summary_table(df):
 
     body_rows = []
     for r in rows:
-        color = _COLOR.get(r.get("priority_color", "standard"), "#8b949e")
+        color = _COLOR.get(r.get("priority_color", "standard"), "#8f939e")
         cargo = r.get("cargo_type", "PLT")
         uld_num = _clean_text(r.get("uld_number"))
         type_txt = f"{cargo} · {uld_num}" if cargo == "ULD" and uld_num else cargo
@@ -5079,11 +5079,11 @@ def _paged_cards_grid(cards, total, current, class_name="cards-grid", empty_text
 _STAT_DEFS = [
     ("stat-btn-all",      "all",       "Aktív tétel",       None,      "scount-all"),
     ("stat-btn-athu",     "at_hu",     "AT/HU",             "#ff6b35", "scount-athu"),
-    ("stat-btn-temu",     "temu",      "TEMU",              "#f43f5e", "scount-temu"),
+    ("stat-btn-temu",     "temu",      "TEMU",              "#f63f4c", "scount-temu"),
     ("stat-btn-drv",      "driver",    "Sofőr helyszínen",  "#00d4aa", "scount-drv"),
-    ("stat-btn-sched",    "scheduled", "Ütemezett",         "#4a9eff", "scount-sched"),
-    ("stat-btn-ship",     "shippable", "Kiadható",          "#22c55e", "scount-ship"),
-    ("stat-btn-betarolt", "betarolt",  "Betárolt tételek",  "#f59e0b", "scount-betarolt"),
+    ("stat-btn-sched",    "scheduled", "Ütemezett",         "#8693f0", "scount-sched"),
+    ("stat-btn-ship",     "shippable", "Kiadható",          "#70b88f", "scount-ship"),
+    ("stat-btn-betarolt", "betarolt",  "Betárolt tételek",  "#eda247", "scount-betarolt"),
 ]
 
 _STAT_DEFS = [d for d in _STAT_DEFS if d[1] != "temu"]
@@ -5114,11 +5114,11 @@ def _make_stat_btn(btn_id, _fkey, label, color, count_id):
         # var(--border) dot (white 9%) plus the grey active glow read as a
         # blurred smudge next to the coloured accents of the other filters.
         style=({"--stat-color": color, "--stat-glow": glow} if color else
-               {"--stat-color": "rgba(226,232,240,0.70)", "--stat-glow": "rgba(226,232,240,0.20)"}),
+               {"--stat-color": "rgba(228,231,240,0.70)", "--stat-glow": "rgba(228,231,240,0.20)"}),
         children=[
             html.Span(
                 className="stat-dot",
-                style={"background": color} if color else {"background": "rgba(226,232,240,0.82)"},
+                style={"background": color} if color else {"background": "rgba(228,231,240,0.82)"},
             ),
             html.Div(className="stat-nums", children=[
                 html.Span("–", id=count_id, className="stat-value",
@@ -5134,33 +5134,33 @@ def _make_stat_btn(btn_id, _fkey, label, color, count_id):
 # ---------------------------------------------------------------------------
 
 _ULD_PREFIX_COLORS: dict[str, str] = {
-    "PMC": "#6366f1",
+    "PMC": "#6872cc",
     "PMD": "#8b5cf6",
     "PAG": "#ec4899",
-    "PAP": "#f43f5e",
+    "PAP": "#f63f4c",
     "LD3": "#f97316",
     "LD7": "#fb923c",
-    "LD1": "#eab308",
-    "AKE": "#06b6d4",
-    "AKH": "#0ea5e9",
-    "DQF": "#10b981",
+    "LD1": "#f5ab53",
+    "AKE": "#8f9cee",
+    "AKH": "#8490ed",
+    "DQF": "#76ab8c",
     "RKN": "#14b8a6",
-    "NKA": "#3b82f6",
-    "NKB": "#60a5fa",
+    "NKA": "#6279f6",
+    "NKB": "#8d99f7",
     "HMA": "#a78bfa",
     "HMJ": "#c084fc",
 }
 
 
 def _uld_prefix_color(uld_type: str) -> str:
-    return _ULD_PREFIX_COLORS.get(uld_type[:3].upper(), "#64748b")
+    return _ULD_PREFIX_COLORS.get(uld_type[:3].upper(), "#6e727f")
 
 
 def _hex_alpha(hex_color: str, alpha: str) -> str:
     raw = (hex_color or "").strip()
     if raw.startswith("#") and len(raw) == 7:
         return f"{raw}{alpha}"
-    return raw or "#64748b"
+    return raw or "#6e727f"
 
 
 def _contrast_text_for_hex(hex_color: str) -> str:
@@ -5174,36 +5174,36 @@ def _contrast_text_for_hex(hex_color: str) -> str:
     except ValueError:
         return "#ffffff"
     luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-    return "#0f172a" if luminance > 0.58 else "#ffffff"
+    return "#121728" if luminance > 0.58 else "#ffffff"
 
 
 # GHA colors — distinct from ULD prefix colors; sequential to guarantee uniqueness
 _GHA_COLOR_PALETTE = [
     "#ff6b35",   # orange-red
-    "#ffd60a",   # yellow
-    "#30d158",   # green
-    "#64d2ff",   # sky
-    "#ff375f",   # red-pink
+    "#ffcf9c",   # yellow
+    "#7ac299",   # green
+    "#b3beff",   # sky
+    "#fa444f",   # red-pink
     "#bf5af2",   # purple
-    "#32ade6",   # blue
-    "#ff9f0a",   # amber
-    "#30b0c7",   # teal
-    "#ff6961",   # salmon
+    "#8c98ef",   # blue
+    "#f1a64c",   # amber
+    "#8d98e0",   # teal
+    "#ff6869",   # salmon
     "#2ac8a5",   # green-teal
-    "#ac8e68",   # brown
+    "#aa8e71",   # brown
 ]
 
 _GLABS_PALETTE = [
-    "#60a5fa",  # blue
+    "#8d99f7",  # blue
     "#a78bfa",  # violet
-    "#34d399",  # emerald
-    "#f59e0b",  # amber
-    "#fb7185",  # rose
-    "#38bdf8",  # sky
+    "#8cc4a3",  # emerald
+    "#eda247",  # amber
+    "#ff7070",  # rose
+    "#9aa7ff",  # sky
     "#fb923c",  # orange
     "#e879f9",  # fuchsia
-    "#4ade80",  # green
-    "#818cf8",  # indigo
+    "#8cd0a9",  # green
+    "#8792da",  # indigo
     "#f472b6",  # pink
     "#2dd4bf",  # teal
 ]
@@ -5231,7 +5231,7 @@ _DISTANT_TRUCK_HUES = [
 
 def _glabs_color(glabs_id: str | None) -> str:
     if not glabs_id:
-        return "#8b949e"
+        return "#8f939e"
     h = sum(ord(c) for c in str(glabs_id))
     return _GLABS_PALETTE[h % len(_GLABS_PALETTE)]
 
@@ -5239,7 +5239,7 @@ def _glabs_color(glabs_id: str | None) -> str:
 def _stable_distinct_color(value: str | None) -> str:
     text = str(value or "").strip()
     if not text:
-        return "#8b949e"
+        return "#8f939e"
     digest = hashlib.blake2s(text.upper().encode("utf-8"), digest_size=4).digest()
     n = int.from_bytes(digest, "big")
     hue = (n * _GOLDEN_ANGLE) % 360
@@ -5560,9 +5560,9 @@ def _truck_sidebar_items(
 # Fixed brand-like colors per GHA so a given handler always renders the same
 # hue everywhere (stack header, badges, copied table, dispatch popup).
 _GHA_FIXED_COLORS = {
-    "menzies":  "#ffd60a",   # sárga
+    "menzies":  "#ffcf9c",   # sárga
     "celebi":   "#ff6b35",   # narancs
-    "as cargo": "#32ade6",   # kék
+    "as cargo": "#8c98ef",   # kék
 }
 
 
@@ -5588,7 +5588,7 @@ def _compute_gha_color_map(all_uld: list[dict]) -> dict[str, str]:
 def _uld_gha_color(gha: str, color_map: dict | None = None) -> str:
     value = (gha or "").strip()
     if not value:
-        return "#64748b"
+        return "#6e727f"
     if color_map and value in color_map:
         return color_map[value]
     fixed = _GHA_FIXED_COLORS.get(value.lower())
@@ -6620,7 +6620,7 @@ def _make_stack_column(stack: dict, uld_lookup: dict, search_text: str = "", gha
     created_at = str(stack.get("created_at") or "").strip()
     created_by = str(stack.get("created_by") or "").strip()
     created_text = _uld_edit_audit_text(created_by, created_at).replace("Utolsó módosítás:", "Készítette:")
-    gha_c = (gha_color_map or {}).get(single_gha, "#4f46e5")
+    gha_c = (gha_color_map or {}).get(single_gha, "#535bb3")
     is_tk_stack = bool(ulds) and all(_is_tk_uld(uld_num) for uld_num in ulds)
     stack_classes = "uld-stack uld-stack-accordion" + (" uld-stack-tk" if is_tk_stack else "")
     if ulds and active_count == 0:
@@ -6890,7 +6890,7 @@ def _make_dispatched_stack_card(stack: dict, uld_times_full: dict, display_name:
             if info.get("gha"):
                 single_gha = str(info.get("gha") or "").strip()
                 break
-    gha_col = (gha_color_map or {}).get(single_gha, "#64748b") if single_gha else "#64748b"
+    gha_col = (gha_color_map or {}).get(single_gha, "#6e727f") if single_gha else "#6e727f"
     dispatched_at = stack.get("dispatched_at") or stack.get("updated_at") or ""
     dispatched_by = stack.get("dispatched_by") or stack.get("updated_by") or ""
     prepared_at = stack.get("prepared_at") or ""
@@ -7981,9 +7981,9 @@ app.layout = html.Div(id="layout-root", children=[
             for c, label in [
                 ("#ff6b35", "Kategórián belül: AT/HU > TEMU > MD"),
                 ("#00d4aa", "Sofőr helyszínen · sok kiadható"),
-                ("#4a9eff", "Sofőr helyszínen · kevés kiadható"),
+                ("#8693f0", "Sofőr helyszínen · kevés kiadható"),
                 ("#7c72dc", "Nincs itt / pihenőn · sok kiadható"),
-                ("#8b949e", "Nincs itt / pihenőn · kevés kiadható"),
+                ("#8f939e", "Nincs itt / pihenőn · kevés kiadható"),
             ]
         ]),
 
@@ -8355,8 +8355,8 @@ app.clientside_callback(
             'stat-btn-athu':     '#ff6b35',
             'stat-btn-drv':      '#00d4aa',
             'stat-btn-sched':    '#7c72dc',
-            'stat-btn-ship':     '#22c55e',
-            'stat-btn-betarolt': '#f59e0b'
+            'stat-btn-ship':     '#70b88f',
+            'stat-btn-betarolt': '#eda247'
         };
         Object.entries(colors).forEach(function(entry) {
             var id = entry[0], color = entry[1];
@@ -8364,11 +8364,11 @@ app.clientside_callback(
             if (!el) return;
             // "Aktív tétel" has no category colour: neutral light accent (must
             // match _make_stat_btn; var(--border) rendered as a grey smudge).
-            el.style.setProperty('--stat-color', color || 'rgba(226,232,240,0.70)');
-            el.style.setProperty('--stat-glow', color ? color + '38' : 'rgba(226,232,240,0.20)');
+            el.style.setProperty('--stat-color', color || 'rgba(228,231,240,0.70)');
+            el.style.setProperty('--stat-glow', color ? color + '38' : 'rgba(228,231,240,0.20)');
             var dot = el.querySelector('.stat-dot');
             var value = el.querySelector('.stat-value');
-            if (dot) dot.style.background = color || 'rgba(226,232,240,0.82)';
+            if (dot) dot.style.background = color || 'rgba(228,231,240,0.82)';
             if (value) value.style.color = color || '';
         });
         return mode;
@@ -8386,12 +8386,12 @@ app.clientside_callback(
 )
 def update_legend(flow_mode, _data_version):
     items = [
-        ("#ef4444", "B2B · abszolút első prioritás"),
+        ("#f33c49", "B2B · abszolút első prioritás"),
         ("#ff6b35", "Kategórián belül: AT/HU > TEMU > MD"),
         ("#00d4aa", "Sofőr helyszínen · sok kiadható"),
-        ("#4a9eff", "Sofőr helyszínen · kevés kiadható"),
+        ("#8693f0", "Sofőr helyszínen · kevés kiadható"),
         ("#7c72dc", "Nincs itt / pihenőn · sok kiadható"),
-        ("#8b949e", "Nincs itt / pihenőn · kevés kiadható"),
+        ("#8f939e", "Nincs itt / pihenőn · kevés kiadható"),
     ]
     legend = [
         html.Div(className="legend-item", children=[

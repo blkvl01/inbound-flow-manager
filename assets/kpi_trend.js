@@ -62,7 +62,7 @@
   };
   // Shared, deliberately neutral colour for every series with no country (IHERB,
   // OMNIVA…) — same for all of them, set apart from the saturated country hues.
-  var NO_COUNTRY_COLOR = "#9aa7be";
+  var NO_COUNTRY_COLOR = "#a2a6b3";
   var data = null;
   var state = {
     mode: "week",
@@ -550,7 +550,7 @@
           var on = selected.indexOf(name) >= 0;
           return '<button class="kpi-trend-chip' + (on ? " is-on" : "") +
             '" data-trend-action="toggle" data-value="' + esc(name) + '" style="--chip:' +
-            (colors[name] || "#94a3b8") + ';--chip-rgb:' + hexRgb(colors[name] || "#94a3b8") + '"><span class="kpi-trend-chip-dot"></span>' +
+            (colors[name] || "#9da1af") + ';--chip-rgb:' + hexRgb(colors[name] || "#9da1af") + '"><span class="kpi-trend-chip-dot"></span>' +
             '<span class="kpi-trend-chip-l">' + esc(dispName(name)) + '</span></button>';
         }).join("")
       : '<div class="kpi-trend-empty-chip">Nincs találat</div>';
@@ -569,7 +569,7 @@
     var modeLabel = state.mode === "day" ? "Daily" : "Weekly";
     var bk = (BREAKDOWNS.filter(function (b) { return b.id === state.breakdown; })[0] || {}).en || state.breakdown;
     var columns = payload.cols.map(function (col) {
-      return { id: col, label: dispName(col), color: colors[col] || "#94a3b8" };
+      return { id: col, label: dispName(col), color: colors[col] || "#9da1af" };
     });
     var rows = payload.rows.map(function (row) {
       var vals = {};
@@ -861,7 +861,7 @@
       });
       var total = pts.reduce(function (s, p) { return s + p.v; }, 0);
       var peak = pts.reduce(function (m, p) { return Math.max(m, p.v); }, 0);
-      return { col: col, color: colors[col] || "#94a3b8", pts: pts, byIndex: byIndex, total: total, peak: peak };
+      return { col: col, color: colors[col] || "#9da1af", pts: pts, byIndex: byIndex, total: total, peak: peak };
     }).filter(function (s) { return s.pts.length; });
 
     var gridSvg = "";
@@ -1366,7 +1366,7 @@
       }).sort(function (a, b) { return b.value - a.value; });
       hoverDots.innerHTML = items.map(function (it) {
         return '<circle cx="' + cx.toFixed(2) + '" cy="' + it.y.toFixed(2) +
-          '" r="4" fill="#0b1322" stroke="' + it.color + '" stroke-width="2.2"/>';
+          '" r="4" fill="#0e1222" stroke="' + it.color + '" stroke-width="2.2"/>';
       }).join("");
       var top = items.slice(0, 10);
       tip.innerHTML =

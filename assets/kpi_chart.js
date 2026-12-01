@@ -24,7 +24,7 @@
     var observedValues = new WeakSet();
     var openDrawTimer = null;
     var accents = {
-        inbound:  { a: '#ff9a4d', b: '#ff7a3c', c: '#ffb066', fill: '#ff7a3c' },
+        inbound:  { a: '#ff9a4d', b: '#ff7a3c', c: '#f2b775', fill: '#ff7a3c' },
         outbound: { a: '#c084fc', b: '#a855f7', c: '#ddd6fe', fill: '#a855f7' }
     };
 
@@ -545,27 +545,27 @@
         try { payload = JSON.parse(raw); } catch (e) { payload = null; }
         if (!payload || !payload.rows) { copyText(raw, btn); return; }
 
-        var HEAD_BG = '#4f46e5', HEAD_FG = '#ffffff';   // colour 1 — header
-        var TOTAL_BG = '#ede9fe', TOTAL_FG = '#312e81';  // colour 2 — total row
+        var HEAD_BG = '#535bb3', HEAD_FG = '#ffffff';   // colour 1 — header
+        var TOTAL_BG = '#e7ecfa', TOTAL_FG = '#31366c';  // colour 2 — total row
         var cols = ['Státusz', 'kg', 'ULD', 'PLT'];
         var alignOf = function (i) { return i === 0 ? 'left' : 'right'; };
 
         var html = '<table style="border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:13px;">';
         html += '<tr>' + cols.map(function (c, i) {
             return '<th style="background:' + HEAD_BG + ';color:' + HEAD_FG + ';font-weight:800;'
-                + 'border:1px solid #c7d2fe;padding:7px 12px;text-align:' + alignOf(i) + ';">' + esc(c) + '</th>';
+                + 'border:1px solid #ccd2f0;padding:7px 12px;text-align:' + alignOf(i) + ';">' + esc(c) + '</th>';
         }).join('') + '</tr>';
         payload.rows.forEach(function (r) {
             var cells = [r.label, fmtKg(r.kg), fmtKg(r.uld), fmtKg(r.plt)];
             html += '<tr>' + cells.map(function (c, i) {
-                return '<td style="border:1px solid #e5e7eb;padding:6px 12px;color:#111827;'
+                return '<td style="border:1px solid #e5e7eb;padding:6px 12px;color:#131727;'
                     + 'text-align:' + alignOf(i) + ';' + (i === 0 ? 'font-weight:600;' : '') + '">' + esc(c) + '</td>';
             }).join('') + '</tr>';
         });
         var totals = ['Összesen', fmtKg(payload.total), fmtKg(payload.uld_total), fmtKg(payload.plt_total)];
         html += '<tr>' + totals.map(function (c, i) {
             return '<td style="background:' + TOTAL_BG + ';color:' + TOTAL_FG + ';font-weight:800;'
-                + 'border:1px solid #c7d2fe;padding:7px 12px;text-align:' + alignOf(i) + ';">' + esc(c) + '</td>';
+                + 'border:1px solid #ccd2f0;padding:7px 12px;text-align:' + alignOf(i) + ';">' + esc(c) + '</td>';
         }).join('') + '</tr></table>';
 
         var lines = [cols.join('\t')];

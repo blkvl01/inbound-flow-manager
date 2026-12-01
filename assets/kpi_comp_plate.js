@@ -6,7 +6,7 @@
   "use strict";
 
   var COLORS = {
-    felveve: "#4a9eff", ertesito: "#ff6b35", megerkezett: "#00d4aa", szemles: "#ef4444"
+    felveve: "#8693f0", ertesito: "#ff6b35", megerkezett: "#00d4aa", szemles: "#f33c49"
   };
 
   function plate() { return document.getElementById("kpi-comp-plate"); }
@@ -24,7 +24,7 @@
     var m = /^\s*(.+?):\s*(.+?)\s*\((\d+)%\)/.exec(tip);
     if (!m) { p.classList.remove("is-on"); return; }
     var key = keyOf(seg);
-    p.style.setProperty("--plate-accent", COLORS[key] || "#cbd5e1");
+    p.style.setProperty("--plate-accent", COLORS[key] || "#cfd3e1");
     p.innerHTML =
       '<span class="kpi-comp-plate-dot" aria-hidden="true"></span>' +
       '<b class="kpi-comp-plate-pct">' + m[3] + '%</b>' +
