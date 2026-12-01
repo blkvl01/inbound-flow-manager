@@ -635,11 +635,18 @@ def _rest_duration(text: str) -> Optional[timedelta]:
     return None
 
 
-def _parse_rest_text(rest_raw, driver_checkin: Optional[datetime]) -> tuple[bool, Optional[datetime]]:
+def _parse_rest_text(
+    rest_raw,
+    driver_checkin: Optional[datetime],
+    *,
+    now: Optional[datetime] = None,
+) -> tuple[bool, Optional[datetime]]:
     """Recognize real rest notes from free-text column M values.
 
     Only text explicitly indicating rest counts as rest. Plain dates or other
-    notes must not be treated as rest.
+    notes must not be treated as rest. A clock time without a date belongs to
+    the check-in: the first such time from 2 hours before arrival. Only without
+    a check-in is it anchored to today.
     """
     if _is_dt(rest_raw):
         return False, None
@@ -655,7 +662,8 @@ def _parse_rest_text(rest_raw, driver_checkin: Optional[datetime]) -> tuple[bool
     if not any(marker in text for marker in rest_markers):
         return False, None
 
-    now = datetime.now()
+    if now is None:
+        now = datetime.now()
 
     # Order matters: Hungarian notes write times as "14.30" too, so a dotted
     # number followed by "-ig" is a time, never a month.day date.
@@ -698,14 +706,17 @@ def _parse_rest_text(rest_raw, driver_checkin: Optional[datetime]) -> tuple[bool
             candidate = candidate.replace(year=now.year - 1)
         return True, candidate
 
-    base_date = driver_checkin.date() if _is_dt(driver_checkin) else now.date()
-    candidate = datetime.combine(base_date, datetime.min.time()).replace(hour=hour, minute=minute)
+    if _is_dt(driver_checkin):
+        # "now" must not move a check-in anchored end: a rest that ended on the
+        # arrival day would otherwise turn active again the next morning.
+        candidate = datetime.combine(driver_checkin.date(), datetime.min.time()).replace(hour=hour, minute=minute)
+        if candidate < driver_checkin - timedelta(hours=2):
+            candidate += timedelta(days=1)
+        return True, candidate
 
-    if _is_dt(driver_checkin) and candidate < driver_checkin - timedelta(hours=2):
+    candidate = datetime.combine(now.date(), datetime.min.time()).replace(hour=hour, minute=minute)
+    if candidate < now - timedelta(hours=12):
         candidate += timedelta(days=1)
-    elif candidate < now - timedelta(hours=12):
-        candidate += timedelta(days=1)
-
     return True, candidate
 
 

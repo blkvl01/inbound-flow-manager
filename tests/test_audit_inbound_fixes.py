@@ -111,9 +111,10 @@ class RestTextParsingTests(unittest.TestCase):
     """F02: Hungarian dotted times and durations in column M."""
 
     checkin = datetime(2026, 11, 30, 6, 0)
+    now = datetime(2026, 11, 30, 12, 0)
 
-    def parse(self, text):
-        return data_reader._parse_rest_text(text, self.checkin)
+    def parse(self, text, now=None):
+        return data_reader._parse_rest_text(text, self.checkin, now=now or self.now)
 
     def test_dotted_time_with_ig_is_a_time_not_a_date(self):
         self.assertEqual(self.parse("pihenő 14.30-ig"), (True, datetime(2026, 11, 30, 14, 30)))
@@ -145,6 +146,27 @@ class RestTextParsingTests(unittest.TestCase):
         # "-ig" = until that clock time, even with an "h"/"óra" unit in between.
         self.assertEqual(self.parse("pihenő 9h-ig"), (True, datetime(2026, 11, 30, 9, 0)))
         self.assertEqual(self.parse("pihenő 16 óráig"), (True, datetime(2026, 11, 30, 16, 0)))
+
+    def test_clock_time_stays_on_checkin_day_the_next_day(self):
+        # A rest that ended on the arrival day must not turn active again.
+        next_day = datetime(2026, 12, 1, 11, 0)
+        for text, expected in (("pihenő 14.30-ig", datetime(2026, 11, 30, 14, 30)),
+                               ("pihenő 16-ig", datetime(2026, 11, 30, 16, 0)),
+                               ("pihen 9.30-ig", datetime(2026, 11, 30, 9, 30)),
+                               ("pihenő 8 óra", datetime(2026, 11, 30, 14, 0))):
+            self.assertEqual(self.parse(text, now=next_day), (True, expected), text)
+
+    def test_clock_time_before_late_checkin_rolls_to_next_day(self):
+        late = datetime(2026, 11, 30, 22, 0)
+        result = data_reader._parse_rest_text("pihenő 6-ig", late, now=datetime(2026, 12, 1, 3, 0))
+        self.assertEqual(result, (True, datetime(2026, 12, 1, 6, 0)))
+
+    def test_clock_time_without_checkin_follows_today(self):
+        parse = data_reader._parse_rest_text
+        self.assertEqual(parse("pihenő 14.30-ig", None, now=datetime(2026, 12, 1, 10, 0)),
+                         (True, datetime(2026, 12, 1, 14, 30)))
+        self.assertEqual(parse("pihenő 6-ig", None, now=datetime(2026, 12, 1, 23, 0)),
+                         (True, datetime(2026, 12, 2, 6, 0)))
 
 
 class SerialDateGuardTests(unittest.TestCase):
