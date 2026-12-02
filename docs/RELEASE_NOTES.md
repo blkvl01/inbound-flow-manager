@@ -1,4 +1,15 @@
-# Inbound Flow Manager – v0.1.20
+# Inbound Flow Manager – v0.1.21
+
+Közös HGL-színek és pontosabb pihenőidő.
+
+- A felület a többi operációs programmal közös HGL-színeket kapta: indigó
+  fő szín, zöld kész, piros csak hiba, borostyán figyelmeztetés. A sötét
+  téma világossága és az adatszínek nem változtak.
+- A B2B-prioritás piros árnyalata a közös hibaszínhez igazodik.
+- Pihenő: az érkezéshez kötött „14.30-ig” típusú vég az érkezés napján
+  marad, másnap reggel nem válik újra aktívvá.
+
+## Előző kiadás: v0.1.20
 
 Döntött audit-tételek: egységes kiadható-számláló, Betárolva-takarítás, magyar KPI.
 
