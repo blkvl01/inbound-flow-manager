@@ -1,6 +1,10 @@
 # Flow Manager – GitHub és Codex Cloud
 
-Nyilvános forrás- és kiadási repó: https://github.com/blkvl01/inbound-flow-manager
+Forrásrepó (privát): https://github.com/blkvl01/inbound-flow-manager
+Kiadási repó (nyilvános, csak EXE és manifest): https://github.com/blkvl01/inbound-flow-manager-releases
+
+A 0.1.22 előtti példányok a forrásrepóból frissítenek, ezért a 0.1.22 oda is
+felkerül. A forrásrepó privátra állítása csak azután jöhet, hogy a gépek frissültek.
 
 Az aktuális hordozható kiadás: `v0.1.16`. A `FlowManager.exe` és a hozzá tartozó
 `manifest.json` publikus GitHub Release assetként érhető el; a HUB és az updater

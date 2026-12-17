@@ -1,5 +1,5 @@
 {
-  "repository": "blkvl01/inbound-flow-manager",
+  "repository": "blkvl01/inbound-flow-manager-releases",
   "build": {
     "command": "build.bat <version>",
     "cwd": "."

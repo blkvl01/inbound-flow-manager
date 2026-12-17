@@ -15,7 +15,8 @@ import sys
 
 APP_NAME = "Inbound Flow Manager"
 PACKAGE_NAME = "FlowManager.exe"
-GITHUB_REPOSITORY = "blkvl01/inbound-flow-manager"
+# Csak a kiadásokat tartalmazó nyilvános repó; a forrás privát.
+GITHUB_REPOSITORY = "blkvl01/inbound-flow-manager-releases"
 DEFAULT_VERSION = "0.0.0"
 
 

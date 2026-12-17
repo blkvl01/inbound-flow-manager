@@ -5,10 +5,32 @@ import time
 from urllib.parse import urlsplit
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def is_allowed_request(request):
+    """Gate for every request to the local server.
+
+    The Host header must name the loopback address, so a DNS-rebound page
+    cannot read the API under a foreign hostname. State-changing methods
+    must also pass the origin check: a page from another site cannot POST
+    here even with a text/plain body that skips the CORS preflight.
+    """
+    try:
+        if urlsplit(request.host_url).hostname not in _LOOPBACK_HOSTS:
+            return False
+    except ValueError:
+        return False
+    if request.method in _SAFE_METHODS:
+        return True
+    return is_local_request(request)
+
+
 def is_local_request(request):
     try:
         host = urlsplit(request.host_url)
-        if request.remote_addr not in {"127.0.0.1", "::1"} or host.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        if request.remote_addr not in {"127.0.0.1", "::1"} or host.hostname not in _LOOPBACK_HOSTS:
             return False
         origin = request.headers.get("Origin")
         if origin:

@@ -142,3 +142,38 @@ class SourceOpenTests(unittest.TestCase):
         with patch.object(app.oracle_ecomm, 'get_source_mode', return_value='excel'), patch.object(app.os.path, 'getmtime', side_effect=OSError):
             button = app._ecomm_source_badge().children[1]
             self.assertEqual(button.to_plotly_json()['props']['data-source-action'], 'settings')
+
+
+class RequestGateTests(unittest.TestCase):
+    """Every endpoint: no cross-site writes, no reads under a foreign Host."""
+
+    def setUp(self):
+        self.client = app.server.test_client()
+
+    def test_cross_site_writes_are_rejected_on_every_post_endpoint(self):
+        attacks = (
+            {'headers': {'Origin': 'https://external.example'}},
+            {'headers': {'Origin': 'http://127.0.0.1:9999'}},
+            {'headers': {'Sec-Fetch-Site': 'cross-site'}},
+            {'base_url': 'http://evil.example:8501'},
+            {'environ_overrides': {'REMOTE_ADDR': '192.168.1.2'}},
+        )
+        for path in ('/api/uld/stack', '/api/log/ui', '/_dash-update-component'):
+            for options in attacks:
+                with self.subTest(path=path, options=options):
+                    # text/plain skips the browser's CORS preflight, so it must be blocked too.
+                    response = self.client.post(path, data='{"action": "x"}', content_type='text/plain', **options)
+                    self.assertEqual(response.status_code, 403)
+
+    def test_dns_rebinding_reads_are_rejected(self):
+        for path in ('/', '/api/settings'):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path, base_url='http://rebind.example:8501').status_code, 403)
+
+    def test_own_page_requests_pass_the_gate(self):
+        same_origin = {'Origin': 'http://127.0.0.1:8501', 'Sec-Fetch-Site': 'same-origin'}
+        response = self.client.post('/api/log/ui', json={'action': 'teszt'}, base_url='http://127.0.0.1:8501', headers=same_origin)
+        self.assertNotEqual(response.status_code, 403)
+        self.assertNotEqual(self.client.post('/api/log/ui', json={'action': 'teszt'}).status_code, 403)
+        self.assertNotEqual(self.client.get('/api/settings', base_url='http://localhost:8501').status_code, 403)
+

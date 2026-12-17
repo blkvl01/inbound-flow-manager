@@ -211,6 +211,15 @@ def _fi(name: str, extra: str = ""):
 
 from http_performance import install_http_performance
 install_http_performance(server)
+import source_open
+
+
+@server.before_request
+def _reject_foreign_requests():
+    """Block cross-site writes and DNS-rebinding reads (source_open.is_allowed_request)."""
+    if not source_open.is_allowed_request(request):
+        from flask import abort
+        abort(403)
 
 
 @server.before_request

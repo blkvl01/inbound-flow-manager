@@ -1,4 +1,13 @@
-# Inbound Flow Manager – v0.1.21
+# Inbound Flow Manager – v0.1.22
+
+Biztonsági javítás, a működés nem változik.
+
+- A program csak a saját felületéről fogad módosítást. Egy másik weboldal
+  nem tudja a háttérben átírni a ULD-stackeket vagy a beállításokat.
+- A frissítések ezentúl a külön kiadási tárolóból érkeznek. Teendő nincs,
+  a program magától átáll.
+
+## Előző kiadás: v0.1.21
 
 Közös HGL-színek és pontosabb pihenőidő.
 
