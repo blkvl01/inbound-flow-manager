@@ -14,6 +14,7 @@
   },
   "assets": [
     "release/FlowManager.exe",
+    "release/FlowManager.exe.sig",
     "release/manifest.json"
   ],
   "manifest": {

@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from updater import validate_manifest, verify_file  # noqa: E402
+import release_signature  # noqa: E402
+from updater import SIGNATURE_APP, validate_manifest, verify_file  # noqa: E402
 
 
 def verify_release_directory(directory: Path) -> list[str]:
@@ -31,9 +32,15 @@ def verify_release_directory(directory: Path) -> list[str]:
         package = manifest["package"]
         if not verify_file(exe, package["size"], package["sha256"]):
             errors.append("FlowManager.exe does not match manifest size/SHA-256")
+        signature = directory / "FlowManager.exe.sig"
+        if signature.is_file() and not release_signature.signature_valid(
+            signature.read_bytes(), app=SIGNATURE_APP, version=manifest["version"],
+            file=package["name"], sha256=package["sha256"],
+        ):
+            errors.append("FlowManager.exe.sig is not valid for this release")
     except (OSError, ValueError, json.JSONDecodeError, RuntimeError) as exc:
         errors.append(str(exc))
-    allowed = {"FlowManager.exe", "manifest.json", "README.md", "RELEASE_NOTES.md", "UPDATER.md"}
+    allowed = {"FlowManager.exe", "FlowManager.exe.sig", "manifest.json", "README.md", "RELEASE_NOTES.md", "UPDATER.md"}
     for child in directory.iterdir():
         if child.name not in allowed:
             errors.append(f"unexpected release artifact: {child.name}")

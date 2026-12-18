@@ -91,6 +91,7 @@ echo.
 if not exist release mkdir release
 if exist release\FlowManager.exe del /q release\FlowManager.exe
 if exist release\manifest.json del /q release\manifest.json
+if exist release\FlowManager.exe.sig del /q release\FlowManager.exe.sig
 copy /y "dist\FlowManager.exe" "release\FlowManager.exe" >nul
 python scripts\create_release_manifest.py --exe "release\FlowManager.exe" --version "%FLOW_MANAGER_VERSION%" --output "release\manifest.json"
 if errorlevel 1 (

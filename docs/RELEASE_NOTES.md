@@ -1,4 +1,11 @@
-# Inbound Flow Manager – v0.1.22
+# Inbound Flow Manager – v0.1.23
+
+Biztonsági javítás, a működés nem változik.
+
+- A program csak aláírt frissítést telepít. Ha az aláírás hiányzik vagy
+  hibás, a jelenlegi verzió indul tovább. Teendő nincs.
+
+## Előző kiadás: v0.1.22
 
 Biztonsági javítás, a működés nem változik.
 
@@ -178,6 +185,7 @@ Kiadási assetek:
 
 - `FlowManager.exe`
 - `manifest.json`
+- `FlowManager.exe.sig`
 
-A dokumentáció tájékoztató jellegű; a frissítő működéséhez csak az EXE és a
-manifest szükséges.
+A dokumentáció tájékoztató jellegű; a frissítő működéséhez az EXE, a
+manifest és az aláírás szükséges.

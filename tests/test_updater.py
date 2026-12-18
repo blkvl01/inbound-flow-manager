@@ -6,10 +6,17 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import sys
+import urllib.error
+
 import config
+import release_signature
 import updater
 from scripts.create_release_manifest import build_manifest
 from scripts.verify_release import verify_release_directory
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import signing  # noqa: E402
 
 
 class _Response:
@@ -49,7 +56,49 @@ def _release_payload(version="1.2.0", exe_bytes=b"new-flow-manager"):
     }, manifest, exe_bytes
 
 
+def _sign(manifest, **changes):
+    fields = dict(app="inbound-flow-manager", version=manifest["version"],
+                  file="FlowManager.exe", sha256=manifest["package"]["sha256"])
+    return signing.sign(**{**fields, **changes})
+
+
 class UpdaterTests(unittest.TestCase):
+    def setUp(self):
+        keys = patch.object(release_signature, "PUBLIC_KEYS", (signing.MODULUS,))
+        keys.start()
+        self.addCleanup(keys.stop)
+
+    def test_unsigned_or_wrongly_signed_release_is_rejected(self):
+        _, manifest, _ = _release_payload()
+        missing = urllib.error.HTTPError("https://example.test", 404, "Not Found", {}, None)
+        bad = [
+            missing, b"", b"<html>",
+            _sign(manifest, sha256="0" * 64), _sign(manifest, version="1.1.0"),
+            _sign(manifest, app="cmr-program"),
+        ]
+        for signature in bad:
+            def opener(request, **_kwargs):
+                if not request.full_url.endswith(".sig"):
+                    return _Response(manifest)
+                if isinstance(signature, Exception):
+                    raise signature
+                return _Response(signature)
+
+            with self.subTest(signature=str(signature)[:30]), self.assertRaisesRegex(updater.UpdateError, "aláír"):
+                updater.check_for_update("1.0.0", opener=opener)
+        missing.close()
+
+    def test_release_directory_rejects_signature_of_another_build(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "FlowManager.exe").write_bytes(b"exe")
+            manifest = build_manifest(root / "FlowManager.exe", "1.2.3")
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (root / "FlowManager.exe.sig").write_bytes(_sign(manifest))
+            self.assertEqual(verify_release_directory(root), [])
+            (root / "FlowManager.exe.sig").write_bytes(_sign(manifest, version="1.2.2"))
+            self.assertEqual(len(verify_release_directory(root)), 1)
+
     def test_helper_uses_separate_executable_and_cleans_up_on_spawn_failure(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -121,12 +170,15 @@ class UpdaterTests(unittest.TestCase):
 
         def direct_manifest(request, **_kwargs):
             seen_urls.append(request.full_url)
-            return _Response(manifest)
+            return _Response(_sign(manifest) if request.full_url.endswith(".sig") else manifest)
 
         release = updater.check_for_update("1.0.0", opener=direct_manifest)
         self.assertEqual(release["version"], "1.2.0")
         self.assertEqual(release["download_url"], updater.LATEST_PACKAGE_URL)
-        self.assertEqual(seen_urls, [updater.LATEST_MANIFEST_URL])
+        self.assertEqual(seen_urls, [
+            updater.LATEST_MANIFEST_URL,
+            f"https://github.com/{updater.GITHUB_REPOSITORY}/releases/download/v1.2.0/FlowManager.exe.sig",
+        ])
 
         _, old_manifest, _ = _release_payload("1.0.0")
         self.assertIsNone(updater.check_for_update("1.0.0", opener=lambda *_args, **_kwargs: _Response(old_manifest)))

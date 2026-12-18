@@ -25,6 +25,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
+import release_signature
 from version import APP_NAME, APP_VERSION, GITHUB_REPOSITORY, PACKAGE_NAME
 
 
@@ -33,6 +34,7 @@ HELPER_ARG = "--flow-manager-update-helper"
 CLEANUP_HELPER_ARG = "--flow-manager-cleanup-helper"
 API_URL = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/latest"
 LATEST_MANIFEST_URL = f"https://github.com/{GITHUB_REPOSITORY}/releases/latest/download/{MANIFEST_NAME}"
+SIGNATURE_APP = "inbound-flow-manager"
 LATEST_PACKAGE_URL = f"https://github.com/{GITHUB_REPOSITORY}/releases/latest/download/{PACKAGE_NAME}"
 _USER_AGENT = "Inbound-Flow-Manager-Updater/1"
 _CHUNK_SIZE = 256 * 1024
@@ -226,6 +228,31 @@ def _request_json(url: str, opener: Callable[..., Any] | None = None) -> Any:
         raise UpdateError("A GitHub válasza nem érvényes JSON.") from exc
 
 
+def _verify_signature(manifest: dict[str, Any], opener: Callable[..., Any] | None = None) -> None:
+    """Csak a kiadási kulccsal aláírt EXE telepíthető; a hash önmagában nem elég."""
+    package = manifest["package"]
+    url = (
+        f"https://github.com/{GITHUB_REPOSITORY}/releases/download/"
+        f"v{manifest['version']}/{package['name']}{release_signature.SIGNATURE_SUFFIX}"
+    )
+    request = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    try:
+        with (opener or urllib.request.urlopen)(request, timeout=20) as response:
+            signature = response.read(release_signature.SIGNATURE_LIMIT + 1)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise UpdateError("A kiadás nincs aláírva.") from exc
+        raise
+    if not release_signature.signature_valid(
+        signature,
+        app=SIGNATURE_APP,
+        version=manifest["version"],
+        file=package["name"],
+        sha256=package["sha256"],
+    ):
+        raise UpdateError("A kiadás aláírása érvénytelen.")
+
+
 def _load_release(opener: Callable[..., Any] | None = None) -> dict[str, Any]:
     # The public latest/download redirect is not subject to the shared
     # anonymous api.github.com hourly limit. The manifest supplies version,
@@ -249,6 +276,7 @@ def check_for_update(
     release = _load_release(opener)
     if compare_versions(release["version"], current_version) <= 0:
         return None
+    _verify_signature(release["manifest"], opener)
     return release
 
 

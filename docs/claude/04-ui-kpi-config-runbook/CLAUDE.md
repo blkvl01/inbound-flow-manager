@@ -278,7 +278,8 @@ GitHub Release csomag:
   kell letöltenie és elindítania.
 - A `release/` mappában a `FlowManager.exe`, `manifest.json` és a kiadási
   dokumentáció marad. A manifest méretet és SHA-256 értéket tartalmaz.
-- A kiadás assetjei: `FlowManager.exe` és `manifest.json`. A dokumentáció
+- A kiadás assetjei: `FlowManager.exe`, `manifest.json` és a kötelező
+  `FlowManager.exe.sig` aláírás (lásd `docs/UPDATER.md`). A dokumentáció
   feltölthető mellé, de a futó updaternek nem szükséges.
 - A közös `_shared_state/` és a OneDrive-ban tárolt Excel-fájlok nem részei a
   kiadásnak, nem kerülnek felülírásra.

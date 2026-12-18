@@ -48,6 +48,7 @@ echo.
 echo  GitHub Release assetek:
 echo    FlowManager.exe
 echo    manifest.json
+echo    FlowManager.exe.sig  (elotte: Program HUB, scripts\sign_release.py)
 echo.
 echo  A kozos OneDrive munkater erintetlen marad.
 echo.

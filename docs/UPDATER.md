@@ -25,6 +25,18 @@ A manifest kötelező mezői:
 }
 ```
 
+A kiadásban kötelező a `FlowManager.exe.sig` aláírás is. A program a beépített
+nyilvános kulccsal ellenőrzi; hiányzó vagy hibás aláírásnál nem frissít, a
+jelenlegi verzió indul tovább. A manifest hash-e önmagában nem elég, mert aki a
+kiadást át tudja írni, az a manifestet is. Az aláírás a Program HUB tárolójából készül:
+
+```text
+python scripts/sign_release.py sign inbound-flow-manager <verzió> <FlowManager.exe>
+```
+
+Az EXE, a manifest és a `.sig` egy lépésben megy fel, mert a kiadás utána már
+nem módosítható.
+
 A letöltés az EXE mellett ideiglenes fájlba történik. A méret- és SHA-256
 ellenőrzés nélkül nincs csere. A lassú kapcsolatokat 30 perces letöltési ablak
 és legfeljebb három próbálkozás kezeli; a legalább kétórás, korábbi félbehagyott
