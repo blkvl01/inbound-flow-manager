@@ -9,7 +9,7 @@ kulcsok nem részei a tárolónak.
 
 Felhős fejlesztéshez és a laptop–telefon munkafolyamathoz lásd: [CLOUD.md](CLOUD.md).
 
-Telepítés: `python -m pip install -r requirements.txt`
+Telepítés: `python -m pip install --require-hashes -r requirements.txt`
 
 Biztonságos teljes teszt: `python scripts/codex-test.py`
 

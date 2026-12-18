@@ -32,7 +32,8 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    # Teszt- és csomagolóeszközök: a dash.testing húzná be őket, futáshoz nem kellenek.
+    excludes=['pytest', '_pytest', 'pluggy', 'iniconfig', 'setuptools', 'pkg_resources', 'dash.testing'],
     noarchive=False,
     optimize=0,
 )

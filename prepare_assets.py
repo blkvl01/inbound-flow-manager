@@ -1,7 +1,7 @@
 """
 Downloads Bootstrap Cyborg CSS and Inter font files into assets/vendor/ and assets/fonts/
 so the portable EXE has no external CDN dependencies.
-Run this before PyInstaller build (called automatically by build.bat).
+Run it by hand to update them, then review and commit; the build uses the committed files.
 """
 import os
 import re

@@ -22,34 +22,36 @@ if errorlevel 1 (
 )
 echo.
 
-:: Csomagok
-echo  [1/4] Python csomagok telepitese / ellenorzese...
-echo        (requirements.txt alapjan)
-echo.
-python -m pip install -r requirements.txt --quiet --quiet
+:: Sajat kornyezet: a kozos gepi Python csomagjai nem kerulhetnek az EXE-be.
+echo  [1/3] Build-kornyezet (.build-venv), rogzitett csomagok...
+set "PYTHONNOUSERSITE=1"
+if not exist ".build-venv\Scripts\python.exe" python -m venv .build-venv
+if errorlevel 1 (
+    echo  [HIBA] A build-kornyezet nem hozhato letre.
+    pause
+    exit /b 1
+)
+set "PATH=%~dp0.build-venv\Scripts;%PATH%"
+python -m pip install --require-hashes -r requirements-build.txt --quiet --disable-pip-version-check
 if errorlevel 1 (
     echo  [HIBA] Csomag telepites sikertelen. Ellenorizd a net kapcsolatot.
     pause
     exit /b 1
 )
-echo  [OK]  Alap csomagok rendben.
+echo  [OK]  Csomagok rendben.
 echo.
 
-echo  [2/4] PyInstaller ellenorzese / telepitese...
-python -m pip install pyinstaller --quiet --quiet
+:: A CSS es a betukeszlet a repoban levo, atnezett valtozat; a build nem tolt le semmit.
+:: Frissitesuk kezzel: python prepare_assets.py, utana commit.
+echo  [2/3] Vendor assets ellenorzese...
+git diff --quiet HEAD -- assets/vendor assets/fonts
 if errorlevel 1 (
-    echo  [HIBA] PyInstaller telepites sikertelen.
+    echo  [HIBA] Az assets\vendor vagy assets\fonts elter a commitolt valtozattol.
     pause
     exit /b 1
 )
-echo  [OK]  PyInstaller rendben.
-echo.
-
-:: Vendor assets
-echo  [3/4] Vendor assets elkeszitese (Bootstrap + Inter font)...
-python prepare_assets.py
-if errorlevel 1 (
-    echo  [HIBA] Assets letoltese sikertelen. Ellenorizd a net kapcsolatot.
+for %%F in (assets\vendor\bootstrap-cyborg.min.css assets\vendor\inter-font.css assets\fonts\inter_00.woff2) do if not exist "%%F" (
+    echo  [HIBA] Hianyzo fajl: %%F
     pause
     exit /b 1
 )
@@ -57,7 +59,7 @@ echo  [OK]  Vendor assets rendben.
 echo.
 
 :: Build
-echo  [4/4] Build inditasa...
+echo  [3/3] Build inditasa...
 echo        Regi dist/build mappak torlese...
 if exist dist  rmdir /s /q dist
 if exist build rmdir /s /q build

@@ -101,3 +101,7 @@ desktop.ini
 /build-*/
 /dist-*/
 /release*/
+
+# Build-kornyezet es munkafak
+.build-venv/
+.worktrees/

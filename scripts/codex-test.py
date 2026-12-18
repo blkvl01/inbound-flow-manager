@@ -16,6 +16,8 @@ def main() -> int:
     # All configuration and runtime writes belong to this temporary test run.
     with tempfile.TemporaryDirectory(prefix="flow-codex-tests-") as temp:
         state = Path(temp)
+        # A missing folder would make the app fall back to the live shared workspace.
+        (state / "shared").mkdir()
         for key in list(os.environ):
             if key.startswith("WEBBYCOM_ORACLE_"):
                 os.environ.pop(key)

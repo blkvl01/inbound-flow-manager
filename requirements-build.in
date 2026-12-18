@@ -1,0 +1,4 @@
+# Build és teszt: a program csomagjai és az eszközök.
+-r requirements.in
+pyinstaller==6.22.3
+pytest==9.1.1

@@ -1,4 +1,13 @@
-# Inbound Flow Manager – v0.1.23
+# Inbound Flow Manager – v0.1.24
+
+Biztonsági karbantartás, a működés nem változik.
+
+- Frissült a beépített webszerver-csomag, amelynek az előző változatában
+  ismert sérülékenység volt.
+- A program rögzített, ellenőrzött csomaglistából készül, felesleges
+  csomagok nélkül. Teendő nincs.
+
+## Előző kiadás: v0.1.23
 
 Biztonsági javítás, a működés nem változik.
 
